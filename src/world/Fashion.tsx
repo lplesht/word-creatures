@@ -10,7 +10,12 @@ const RAINBOW = ['#ff6f91', '#ffb347', '#ffe66b', '#7ddc8b', '#6cc5ff', '#b48bff
 const GOLD = '#ffcf4a';
 const DARK_GOLD = '#d98a1c';
 
-const Mirror = ({ children }: { children: ComponentChildren }) => <><g>{children}</g><g transform="matrix(-1 0 0 1 240 0)">{children}</g></>;
+const Mirror = ({ children }: { children: ComponentChildren }) => (
+  <>
+    <g class="side l"><g class="in">{children}</g></g>
+    <g class="side r" transform="matrix(-1 0 0 1 240 0)"><g class="in">{children}</g></g>
+  </>
+);
 const heart = (s = 1) => `M0 ${9 * s}C${-16 * s} ${-3 * s} ${-7 * s} ${-13 * s} 0 ${-5 * s} ${7 * s} ${-13 * s} ${16 * s} ${-3 * s} 0 ${9 * s}z`;
 const Star = ({ x, y, r = 6, fill = '#fff', shine = false }: { x: number; y: number; r?: number; fill?: string; shine?: boolean }) => (
   <g transform={`translate(${x} ${y}) scale(${r / 14})`}><path class={shine ? 'twinkle' : ''} d="M0-14l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z" fill={fill} /></g>
@@ -254,13 +259,35 @@ export function EyeShadow({ item, f }: { item?: string; f: Features }) {
   );
 }
 
+/** What the creature uses while it puts something on. Each tool's tip is at 0,0 and CSS moves it (see "Dressing up"). */
+export function Tool({ item }: { item?: string }) {
+  const slot = item && fashionById.get(item)?.slot;
+  const color = (item && POLISH[item]?.[0]) ?? '#ff4f8f';
+  if (slot === 'nails') {
+    return <g class="tool"><g transform="rotate(24)"><path d="M-4 0q4 7 8 0l1-14h-10z" fill={color} /><path d="M-3-14h6v-12h-6z" fill="#d9c7e6" /><path d="M-7-26h14l-2-34h-10z" fill="#3b1d4a" /><path d="M-3-54h3v24h-4z" fill="#fff" opacity=".4" /></g></g>;
+  }
+  if (slot === 'cheeks') {
+    return <g class="tool"><g transform="rotate(28)"><path d="M-15 0q15 14 30 0l-7-26h-16z" fill="#ff9cc4" /><path d="M-15 0q15 14 30 0l-2-8q-13 9-26 0z" fill="#ff4f8f" /><path d="M-9-38H9v13H-9z" fill={GOLD} stroke={DARK_GOLD} stroke-width="1.5" /><path d="M-6-38l2-44q4-6 8 0l2 44z" fill="#8d4fe0" /></g></g>;
+  }
+  if (slot === 'eyes') {
+    return <g class="tool"><g transform="rotate(30)"><path d="M-6-2Q0 8 6-2L4-18h-8z" fill="#ff8fd6" /><path d="M-4-26h8v9h-8z" fill={GOLD} /><path d="M-3.5-26l1-48q2.5-4 5 0l1 48z" fill="#3b1d4a" /></g><Glint x={-12} y={4} r={9} /></g>;
+  }
+  if (slot === 'lips') {
+    return <g class="tool"><g transform="rotate(-150)"><path d="M-6 0L6-7v20H-6z" fill="#ff3f93" /><path d="M-8 13H8v10H-8z" fill={GOLD} stroke={DARK_GOLD} stroke-width="1.5" /><path d="M-10 23h20v30h-20z" fill="#8d4fe0" /><path d="M-6 27h4v22h-4z" fill="#fff" opacity=".45" /></g></g>;
+  }
+  if (slot === 'outfit') {
+    return <g class="swirl">{[[48, 200, 14], [192, 180, 12], [70, 150, 10], [176, 226, 14], [120, 236, 11], [34, 168, 9], [206, 210, 9]].map(([x, y, r], i) => <Star key={i} x={x} y={y} r={r} fill={[GOLD, '#ff8ad1', '#fff'][i % 3]} shine />)}</g>;
+  }
+  return null;
+}
+
 /** Over the face. */
 export function MakeUp({ cheeks, lips, stickers, f, smiling }: { cheeks?: string; lips?: string; stickers?: string; f: Features; smiling: boolean }) {
   const { eyeX: x, eyeY: y, mouthY, species } = f;
   return (
     <>
-      {cheeks && <Mirror><g transform={`translate(${x - 14} ${y + 26}) rotate(-8)`}><path d={heart(0.95)} fill="#ff4f8f" opacity=".85" /><ellipse cx="-4.5" cy="-4.5" rx="2.4" ry="1.5" fill="#fff" opacity=".9" /></g></Mirror>}
-      {lips && (species === 'owl' ? (
+      {cheeks && <g class="w-cheeks"><Mirror><g transform={`translate(${x - 14} ${y + 26}) rotate(-8)`}><path d={heart(0.95)} fill="#ff4f8f" opacity=".85" /><ellipse cx="-4.5" cy="-4.5" rx="2.4" ry="1.5" fill="#fff" opacity=".9" /></g></Mirror></g>}
+      {lips && <g class="w-lips">{species === 'owl' ? (
         <g><path d="M107 124q13-13 26 0-3 14-13 22-10-8-13-22z" fill="#ff5fa8" /><path d="M112 123q5-4 10-3" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" /></g>
       ) : smiling ? (
         <path d={`M100 ${mouthY - 1}q20 7 40 0`} stroke="#ff3f93" stroke-width="6" fill="none" stroke-linecap="round" />
@@ -268,13 +295,13 @@ export function MakeUp({ cheeks, lips, stickers, f, smiling }: { cheeks?: string
         <g transform={`translate(120 ${mouthY + (species === 'bubble' ? 5 : 4)}) scale(${species === 'bubble' ? 1 : 0.78})`}>
           <path d="M-15 0Q-7-9 0-4 7-9 15 0 7 11 0 11-7 11-15 0z" fill="#ff3f93" /><path d="M-13 0Q0 5 13 0" stroke="#a81558" stroke-width="2" fill="none" stroke-linecap="round" /><path d="M-6 6q5 2 9 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9" />
         </g>
-      ))}
-      {stickers === 'starstickers' && <g><Star x={x - 26} y={y + 12} r={6} fill={GOLD} shine /><Star x={x - 30} y={y - 2} r={4.5} fill="#ff8ad1" /><Star x={266 - x} y={y + 12} r={6} fill={GOLD} shine /><Star x={270 - x} y={y - 2} r={4.5} fill="#ff8ad1" /><Star x={120} y={y - 26} r={7} fill="#8fe3ff" shine /></g>}
+      )}</g>}
+      {stickers === 'starstickers' && <g class="w-stickers"><Star x={x - 26} y={y + 12} r={9} fill={GOLD} shine /><Star x={x - 30} y={y - 2} r={6.5} fill="#ff8ad1" /><Star x={266 - x} y={y + 12} r={9} fill={GOLD} shine /><Star x={270 - x} y={y - 2} r={6.5} fill="#ff8ad1" /><Star x={120} y={y - 26} r={9} fill="#8fe3ff" shine /></g>}
       {stickers === 'butterfly' && (
-        <g transform={`translate(${244 - x + 14} ${y - 28}) rotate(18)`}>
+        <g class="w-butterfly"><g transform={`translate(${244 - x + 14} ${y - 28}) rotate(18)`}>
           <Mirror2><path d="M0 0C-8-18-26-18-24-4c1 8 14 10 24 4z" fill="#ff7cc4" stroke="#fff" stroke-width="2" /><path d="M0 1C-10 2-18 10-12 16c6 4 12-4 12-15z" fill="#a77bff" stroke="#fff" stroke-width="2" /><circle cx="-15" cy="-6" r="3" fill="#ffe66b" /></Mirror2>
           <path d="M0-8V13" stroke="#5a2a9c" stroke-width="4" stroke-linecap="round" /><path d="M0-8q-3-6-7-7M0-8q3-6 7-7" stroke="#5a2a9c" stroke-width="1.8" fill="none" stroke-linecap="round" />
-        </g>
+        </g></g>
       )}
     </>
   );

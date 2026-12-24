@@ -122,6 +122,9 @@ async function firstDay(browser) {
   await shot('12-shop-trying');
   await page.click('.buy');
   await page.waitForTimeout(900);
+  await shot('12-shop-painting');
+  await page.waitForSelector('.creature:not(.dressing)');
+  await page.waitForTimeout(2700);
   await shot('12-shop-bought');
   if (!(await page.$('[data-item="nailspink"] .mine'))) errors.push('the first item could not be bought');
   await page.click('[role=tab] >> text=בגדים');

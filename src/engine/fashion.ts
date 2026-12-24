@@ -33,6 +33,12 @@ export const FASHION: Fashion[] = [
   { id: 'butterfly', slot: 'stickers', shelf: 'makeup', he: 'פרפר לפנים', price: 48 },
 ];
 
+/** What is said while each kind of thing is put on. */
+export const DRESSING: Record<FashionSlot, string> = {
+  outfit: 'מתלבשים!', back: 'פורשים ועפים!', shoes: 'נועלים נעליים!', neck: 'עונדים שרשרת!', bag: 'לוקחים תיק!', head: 'שמים על הראש!',
+  nails: 'מורחים לק!', cheeks: 'מתאפרים!', eyes: 'מתאפרים!', lips: 'מורחים גלוס!', stickers: 'מקשטים את הפנים!',
+};
+
 export const fashionById = new Map(FASHION.map((f) => [f.id, f]));
 
 /** Extra coins for a first-try answer on a word from an earlier round. */

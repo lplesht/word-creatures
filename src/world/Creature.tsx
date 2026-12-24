@@ -4,7 +4,7 @@ import { inSlot } from '../engine/treasure';
 import { fashionById } from '../engine/fashion';
 import type { Species } from '../engine/world';
 import { artUrl } from '../ui/Pic';
-import { Back, Bag, EyeShadow, FashionDefs, FootNails, HandNails, HeadPiece, MakeUp, Neck, Outfit, Shoes, Sleeve, type Features } from './Fashion';
+import { Back, Bag, EyeShadow, FashionDefs, FootNails, HandNails, HeadPiece, MakeUp, Neck, Outfit, Shoes, Sleeve, Tool, type Features } from './Fashion';
 
 /** Original artwork, lit from the top left. Stage 0 is the egg, 1 sits in its shell, 4 is fully grown. */
 export type Mood = 'idle' | 'happy' | 'oops' | 'eat';
@@ -156,17 +156,18 @@ function Body({ species, stage, c, id, on }: { species: Species; stage: number; 
       {species === 'fluff' && <path d="M88 166q8 26 16 14 6 22 16 10 10 12 16-10 8 12 16-14-32-22-64 0z" fill={c.belly} />}
       <ellipse cx="120" cy="164" rx="42" ry="10" fill={c.p.fur[2]} opacity=".35" />
       {species === 'moss' && stage >= 2 && [82, 97, 113, 128, 143, 158].map((x, i) => <ellipse key={x} cx={x} cy={170 + (i === 0 || i === 5 ? -5 : 0)} rx="12" ry="7" fill={c.accent} transform={`rotate(${i % 2 ? 24 : -24} ${x} 170)`} />)}
-      {on('shoes') ? <Shoes item={on('shoes')} id={id} /> : <FootNails item={on('nails')} />}
-      <Outfit item={on('outfit')} id={id} />
-      <Neck item={on('neck')} id={id} />
+      <g class="w-shoes">{on('shoes') && <Shoes item={on('shoes')} id={id} />}</g>
+      <g class="w-toes">{!on('shoes') && <FootNails item={on('nails')} />}</g>
+      <g class="w-outfit"><Outfit item={on('outfit')} id={id} /></g>
+      <g class="w-neck"><Neck item={on('neck')} id={id} /></g>
       <Mirror draw={(side) => (
         <g class={`arm ${side}`}>
           <ellipse cx="80" cy="192" rx="12" ry="22" fill={c.fur} transform="rotate(20 80 192)" />
-          <Sleeve item={on('outfit')} id={id} />
-          <HandNails item={on('nails')} />
+          <g class="w-outfit"><Sleeve item={on('outfit')} id={id} /></g>
+          <g class="w-nails"><HandNails item={on('nails')} /></g>
         </g>
       )} />
-      <Bag item={on('bag')} id={id} />
+      <g class="w-bag"><Bag item={on('bag')} id={id} /></g>
     </g>
   );
 }
@@ -265,7 +266,7 @@ function Face({ species, mood, id, c, on }: { species: Species; mood: Mood; id: 
   return (
     <>
       <Mirror draw={() => <ellipse cx={eyeX - 14} cy={eyeY + 24} rx="12" ry="7" fill="#ff6f8f" opacity=".42" />} />
-      <EyeShadow item={on('eyes')} f={f} />
+      <g class="w-eyes"><EyeShadow item={on('eyes')} f={f} /></g>
       <Mirror
         draw={() =>
           mood === 'happy' ? (
@@ -394,9 +395,11 @@ interface Props {
   mood?: Mood;
   wearing?: string[];
   cracked?: boolean;
+  /** A shop item that is being put on right now. Must also be in `wearing`. */
+  dressing?: string;
 }
 
-export function Creature({ species, stage, size = 200, mood = 'idle', wearing, cracked = false }: Props) {
+export function Creature({ species, stage, size = 200, mood = 'idle', wearing, cracked = false, dressing }: Props) {
   const id = `c${useId()}`;
   const p = PALETTES[species];
   const c: Paint = { p, fur: `url(#${id}fur)`, belly: `url(#${id}belly)`, accent: `url(#${id}accent)` };
@@ -405,11 +408,12 @@ export function Creature({ species, stage, size = 200, mood = 'idle', wearing, c
   const on: Worn = (slot) => (stage > 0 ? inSlot(wearing, slot) : undefined);
   const hat = on('head');
   const glasses = on('face');
+  const tool = dressing && fashionById.get(dressing)?.slot;
   const back = on('back');
   // Clothes would be hidden by the shell, so a dressed newborn has stepped out of it.
   const shell = stage === 1 && !on('outfit') && !on('shoes') && !on('bag') && !back;
   return (
-    <svg class={`creature ${stage ? '' : 'egg'} ${mood}`} width={size} height={size * 1.08} viewBox="0 0 240 260" aria-hidden="true">
+    <svg class={`creature ${stage ? '' : 'egg'} ${mood}${tool ? ` dressing d-${tool}` : ''}`} width={size} height={size * 1.08} viewBox="0 0 240 260" aria-hidden="true">
       <Defs id={id} p={p} />
       {wearing?.some((x) => fashionById.has(x)) && <FashionDefs id={id} />}
       <ellipse class="shadow" cx="120" cy="245" rx="66" ry="11" fill="#1d1033" opacity=".22" />
@@ -421,15 +425,17 @@ export function Creature({ species, stage, size = 200, mood = 'idle', wearing, c
           ) : (
             <>
               {stage > 1 && <Tail species={species} stage={stage} by={by} c={c} />}
-              <Back item={back} id={id} />
+              <g class="w-back"><Back item={back} id={id} /></g>
               {back !== 'fairywings' && <Wings species={species} stage={stage} c={c} />}
               <g class="breathe"><Body species={species} stage={stage} c={c} id={id} on={on} /></g>
               <g class="head">
                 <Head species={species} stage={stage} mood={mood} id={id} by={by} c={c} on={on} />
                 {glasses && <image href={artUrl(`treasure/${glasses}`)} x="62" y="48" width="116" height="116" />}
-                <HeadPiece item={hat} id={id} />
+                <g class="w-head"><HeadPiece item={hat} id={id} /></g>
+                {tool && tool !== 'nails' && tool !== 'outfit' && <Tool item={dressing} />}
                 {hat && HATS[hat] && <image href={artUrl(`treasure/${hat}`)} x={HATS[hat][0]} y={HATS[hat][1]} width={HATS[hat][2]} height={HATS[hat][2]} transform={`rotate(${HATS[hat][3]} ${HATS[hat][0] + HATS[hat][2] / 2} ${HATS[hat][1] + HATS[hat][2] / 2})`} />}
               </g>
+              {(tool === 'nails' || tool === 'outfit') && <Tool item={dressing} />}
               {shell && (
                 <g>
                   <path d="M48 200l18-17 18 19 18-19 18 19 18-19 18 19 18-19 18 17c0 32-30 48-72 48s-72-16-72-48z" fill={c.belly} />

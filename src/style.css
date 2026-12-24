@@ -234,6 +234,45 @@ nav .chunk .pic { width: 44px; }
 .mine { background: #c9f8d5; }
 .big.buy .pic { width: 34px; }
 .big.later { --a: #c79be8; --b: #9a63d8; }
+/* Dressing up: every kind of thing is put on in its own way. The drawing names its parts w-<slot>. */
+.dressing { --dress: 2.6s; }
+.dressing [class^='w-'], .dressing .in { transform-box: fill-box; }
+.dressing .hop { animation: idle 3s ease-in-out infinite; }
+.dressing .head { animation: none; }
+.tool { opacity: 0; }
+.dressing .tool { animation: var(--dress) ease-in-out both; }
+/* Clothes: a twirl, and the new outfit is there when the stars settle */
+.d-outfit .hop { animation: twirl var(--dress) ease-in-out both; }
+.d-outfit .w-outfit { animation: appear var(--dress) both; }
+.swirl { transform-box: fill-box; transform-origin: center; animation: swirl var(--dress) ease-in-out both; }
+/* Wings and cape: open wide, then a little flight */
+.d-back .w-back { transform-origin: 50% 40%; animation: unfold var(--dress) both; }
+.d-back .hop { animation: takeoff var(--dress) ease-in-out both; }
+.d-back .shadow { animation: farShade var(--dress) ease-in-out both; }
+/* Shoes: slide in one after the other, with a stamp for each */
+.d-shoes .w-shoes .in { animation: shoe .7s .25s cubic-bezier(.3, 0, .3, 1) both; }
+.d-shoes .w-shoes .side.r .in { animation-delay: 1.15s; }
+.d-shoes .hop { animation: stamp var(--dress) ease-in-out both; }
+/* Hats: float down, land, and squash the wearer a bit */
+.d-head .w-head { animation: hatOn var(--dress) both; }
+.d-head .hop { animation: hatBump var(--dress) both; }
+.d-head .arm { animation: reach var(--dress) ease-in-out both; }
+.d-neck .w-neck { animation: neckOn var(--dress) both; }
+.d-neck .hop { animation: hatBump var(--dress) both; }
+.d-bag .w-bag { transform-origin: 0 0; animation: bagOn var(--dress) ease-out both; }
+/* Polish and make-up: the brush does one side, then the other */
+.d-nails .tool { animation-name: paintNails; }
+.d-nails .arm.r .w-nails { animation: dry .3s .8s both; }
+.d-nails .arm.l .w-nails { animation: dry .3s 1.65s both; }
+.d-nails .w-toes { animation: dry .3s 2.1s both; }
+.d-cheeks .tool { animation-name: paintCheeks; }
+.d-cheeks .w-cheeks .side.r, .d-eyes .w-eyes .side.r { animation: dry .3s .75s both; }
+.d-cheeks .w-cheeks .side.l, .d-eyes .w-eyes .side.l { animation: dry .3s 1.65s both; }
+.d-eyes .tool { animation-name: paintEyes; }
+.d-lips .tool { animation-name: paintLips; }
+.d-lips .w-lips { animation: dry .6s 1.1s both; }
+.d-stickers .w-stickers { transform-origin: center; animation: stickOn var(--dress) both; }
+.d-stickers .w-butterfly { animation: flyIn var(--dress) ease-in-out both; }
 /* Letter games: toy blocks */
 .blocks .card { min-height: 112px; border-radius: 22px; color: #fff; background: var(--tone); box-shadow: inset 0 6px 0 #ffffff59, inset 0 -10px 0 #00000026, 0 6px 0 var(--ink); padding-bottom: 12px; }
 .blocks .card:nth-child(1) { --tone: #ff6b7d; rotate: -3deg; }
@@ -391,6 +430,26 @@ nav .chunk .pic { width: 44px; }
 @keyframes squash { 50% { transform: scale(1.06, .94); } }
 @keyframes chew { to { transform: scaleY(.35); } }
 @keyframes parachute { 0% { transform: translate(0, -26px) rotate(-5deg); } 25% { transform: translate(9px, 10px) rotate(5deg); } 50% { transform: translate(0, 46px) rotate(-5deg); } 75% { transform: translate(-9px, 10px) rotate(5deg); } 100% { transform: translate(0, -26px) rotate(-5deg); } }
+@keyframes twirl { 0% { transform: scale(1); } 10% { transform: scale(1.06, .92); } 22% { transform: translateY(-26px) scaleX(-1); } 36% { transform: translateY(-34px) scaleX(1); } 50% { transform: translateY(-34px) scaleX(-1); } 64% { transform: translateY(-20px) scaleX(1); } 74% { transform: scale(1.08, .9); } 84% { transform: rotate(-5deg); } 93% { transform: rotate(5deg); } 100% { transform: none; } }
+@keyframes appear { 0%, 42% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes swirl { 0% { opacity: 0; transform: scale(.3) rotate(0); } 25%, 65% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35) rotate(430deg); } }
+@keyframes unfold { 0%, 12% { opacity: 0; transform: scale(0, .2); } 30% { opacity: 1; transform: scale(1.2, 1.1); } 40% { transform: scale(.94); } 48%, 100% { transform: scale(1); } }
+@keyframes takeoff { 0%, 42% { transform: none; } 50% { transform: scale(1.06, .9); } 64% { transform: translateY(-46px) rotate(-4deg); } 78% { transform: translateY(-52px) rotate(4deg); } 94% { transform: scale(1.05, .93); } 100% { transform: none; } }
+@keyframes farShade { 0%, 50%, 100% { transform: none; } 64%, 78% { transform: scale(.6); } }
+@keyframes shoe { 0% { opacity: 0; transform: translate(-110px, -14px) rotate(-30deg); } 25% { opacity: 1; } 75% { transform: translate(0, -9px); } 100% { transform: none; } }
+@keyframes stamp { 0%, 34% { transform: none; } 38% { transform: rotate(6deg) translateY(-10px); } 44%, 68% { transform: none; } 73% { transform: rotate(-6deg) translateY(-10px); } 79% { transform: none; } 85%, 94% { transform: translateY(-14px); } 90%, 100% { transform: none; } }
+@keyframes hatOn { 0% { opacity: 0; transform: translate(-26px, -110px) rotate(-16deg); } 15% { opacity: 1; } 30% { transform: translate(18px, -72px) rotate(12deg); } 45% { transform: translate(-8px, -38px) rotate(-7deg); } 56% { transform: translateY(5px); } 66% { transform: translateY(-9px) rotate(4deg); } 76%, 100% { opacity: 1; transform: none; } }
+@keyframes hatBump { 0%, 52% { transform: none; } 58% { transform: scale(1.09, .88); } 68% { transform: scale(.96, 1.05); } 78%, 100% { transform: none; } }
+@keyframes reach { 0%, 20% { transform: none; } 40%, 72% { transform: rotate(118deg); } 90%, 100% { transform: none; } }
+@keyframes neckOn { 0% { opacity: 0; transform: translateY(-120px); } 10% { opacity: 1; } 50% { transform: translateY(6px); } 60% { transform: translateY(-5px) rotate(5deg); } 70% { transform: rotate(-4deg); } 80%, 100% { transform: none; } }
+@keyframes bagOn { 0% { opacity: 0; transform: translate(130px, -40px) rotate(30deg); } 12% { opacity: 1; } 42% { transform: rotate(-16deg); } 58% { transform: rotate(11deg); } 72% { transform: rotate(-6deg); } 86%, 100% { transform: none; } }
+@keyframes dry { from { opacity: 0; } to { opacity: 1; } }
+@keyframes paintNails { 0% { opacity: 0; transform: translate(260px, 150px); } 14% { opacity: 1; transform: translate(176px, 206px); } 22% { transform: translate(166px, 214px); } 30% { transform: translate(172px, 206px); } 38% { transform: translate(162px, 214px); } 52% { transform: translate(66px, 204px); } 60% { transform: translate(74px, 214px); } 68% { transform: translate(68px, 206px); } 78% { opacity: 1; transform: translate(80px, 214px); } 100% { opacity: 0; transform: translate(-30px, 130px); } }
+@keyframes paintCheeks { 0% { opacity: 0; transform: translate(260px, 50px); } 14% { opacity: 1; transform: translate(166px, 128px); } 20% { transform: translate(178px, 116px); } 27% { transform: translate(164px, 131px); } 34% { transform: translate(178px, 118px); } 50% { transform: translate(74px, 128px); } 57% { transform: translate(86px, 116px); } 64% { transform: translate(72px, 131px); } 76% { opacity: 1; transform: translate(86px, 118px); } 100% { opacity: 0; transform: translate(-30px, 30px); } }
+@keyframes paintEyes { 0% { opacity: 0; transform: translate(260px, 20px); } 14% { opacity: 1; transform: translate(138px, 86px); } 26% { transform: translate(168px, 82px); } 34% { transform: translate(142px, 84px); } 50% { transform: translate(100px, 84px); } 62% { transform: translate(72px, 82px); } 74% { opacity: 1; transform: translate(98px, 86px); } 100% { opacity: 0; transform: translate(-30px, 10px); } }
+@keyframes paintLips { 0% { opacity: 0; transform: translate(240px, 220px); } 20% { opacity: 1; transform: translate(134px, 146px); } 36% { transform: translate(106px, 146px); } 50% { transform: translate(134px, 149px); } 64% { transform: translate(108px, 148px); } 74% { opacity: 1; transform: translate(122px, 148px); } 100% { opacity: 0; transform: translate(230px, 230px); } }
+@keyframes stickOn { 0%, 14% { opacity: 0; transform: scale(3.4) rotate(-40deg); } 40% { opacity: 1; transform: scale(.86); } 54% { transform: scale(1.12); } 66%, 100% { opacity: 1; transform: none; } }
+@keyframes flyIn { 0% { opacity: 0; transform: translate(70px, -80px) rotate(30deg); } 12% { opacity: 1; } 28% { transform: translate(-120px, -40px) rotate(-24deg); } 44% { transform: translate(-150px, 50px) rotate(16deg); } 60% { transform: translate(-40px, 60px) rotate(-16deg); } 76% { transform: translate(14px, -26px) rotate(12deg); } 88%, 100% { opacity: 1; transform: none; } }
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -11px; } }
 @keyframes nudge { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: rotate(-2deg) scale(1.03); } 80% { transform: rotate(2deg) scale(1.03); } }
 @keyframes pump { 50% { transform: scale(1.045); } }

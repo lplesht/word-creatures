@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { FASHION, fashionById, SHELVES, type Shelf } from '../engine/fashion';
+import { DRESSING, FASHION, fashionById, SHELVES, type Shelf } from '../engine/fashion';
 import { toggleTreasure } from '../engine/treasure';
 import type { Species } from '../engine/world';
 import { burst, hearts, party } from '../fx/fx';
@@ -21,17 +21,57 @@ interface Props {
   onBack(): void;
 }
 
+/** How long putting something on takes. The same as --dress in style.css. */
+const DRESS_MS = 2600;
+/** When something touches the creature, so that it can be heard. */
+const TOUCHES = [550, 900, 1450, 1800];
+
 /** Everything can be tried on for free. Buying keeps it for good. */
 export function Shop({ coins, bought, wearing, species, stage, onBuy, onToggle, onBack }: Props) {
   const [shelf, setShelf] = useState<Shelf>('clothes');
   const [trying, setTrying] = useState<string | null>(null);
   const [mood, setMood] = useState<Mood>('idle');
+  const [dressing, setDressing] = useState<string>();
   const calm = useRef(0);
+  const timers = useRef<number[]>([]);
   const mirror = useRef<HTMLDivElement>(null);
   useEffect(() => {
     say({ he: 'ברוכים הבאים לחנות! לחצי על משהו כדי למדוד' });
-    return () => clearTimeout(calm.current);
+    return () => {
+      clearTimeout(calm.current);
+      stopDressing();
+    };
   }, []);
+
+  function stopDressing() {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setDressing(undefined);
+  }
+
+  /** The creature puts the thing on in its own way, and only then everyone cheers. */
+  function dress(id: string, bigParty: boolean) {
+    const { slot } = fashionById.get(id)!;
+    stopDressing();
+    clearTimeout(calm.current);
+    // Eyes closed for the eye shadow.
+    setMood(slot === 'eyes' ? 'happy' : 'idle');
+    setDressing(id);
+    say({ he: DRESSING[slot] });
+    const later = (ms: number, run: () => void) => timers.current.push(window.setTimeout(run, ms));
+    if (slot === 'outfit' || slot === 'back') later(500, sfx.rise);
+    else TOUCHES.forEach((ms) => later(ms, sfx.flip));
+    later(DRESS_MS, () => {
+      setDressing(undefined);
+      cheer(2600);
+      if (slot === 'lips' || slot === 'cheeks') hearts(mirror.current);
+      burst(mirror.current, { count: bigParty ? 60 : 24, power: 15 });
+      if (!bigParty) return sfx.good(2);
+      sfx.win();
+      party();
+      sayAfter(500, { he: 'איזה יופי!' });
+    });
+  }
 
   const item = trying ? fashionById.get(trying)! : null;
   const owned = !!item && bought.includes(item.id);
@@ -47,6 +87,7 @@ export function Shop({ coins, bought, wearing, species, stage, onBuy, onToggle, 
 
   function pick(id: string) {
     const f = fashionById.get(id)!;
+    stopDressing();
     setTrying(id);
     sfx.flip();
     sayAfter(120, { he: f.he });
@@ -61,20 +102,16 @@ export function Shop({ coins, bought, wearing, species, stage, onBuy, onToggle, 
     if (owned) {
       onToggle(item.id);
       if (on) return setTrying(null);
-      sfx.good(1);
-      return cheer();
+      return dress(item.id, false);
     }
     if (missing > 0) {
       sfx.flip();
       return say({ he: `עוד ${missing} מטבעות וזה שלך! בואי נשחק` });
     }
     onBuy(item.id);
-    sfx.win();
-    party();
+    sfx.star();
     burst(e.currentTarget, { count: 40, power: 13, shapes: ['star'], colors: ['#ffe14d', '#ffb627', '#ff8ad1'] });
-    burst(mirror.current, { count: 60, power: 15 });
-    cheer(2600);
-    sayAfter(500, { he: 'איזה יופי! קנינו!' });
+    dress(item.id, true);
   }
 
   return (
@@ -87,7 +124,7 @@ export function Shop({ coins, bought, wearing, species, stage, onBuy, onToggle, 
       </header>
       <div class="mirror" ref={mirror}>
         <div class="rays" />
-        <Creature species={species} stage={stage} size={206} mood={mood} wearing={shown} />
+        <Creature species={species} stage={stage} size={206} mood={mood} wearing={shown} dressing={dressing} />
       </div>
       <div class="tabs" role="tablist">
         {SHELVES.map(([id, he]) => (
@@ -112,8 +149,8 @@ export function Shop({ coins, bought, wearing, species, stage, onBuy, onToggle, 
           );
         })}
       </div>
-      <button class={`big buy ${missing > 0 ? 'later' : 'go'}`} disabled={!item} onClick={act}>
-        {!item ? 'לחצי על משהו כדי למדוד'
+      <button class={`big buy ${missing > 0 ? 'later' : 'go'}`} disabled={!item || !!dressing} onClick={act}>
+        {dressing && item ? DRESSING[item.slot] : !item ? 'לחצי על משהו כדי למדוד'
           : owned ? (on ? 'להוריד' : 'ללבוש')
             : missing > 0 ? <>עוד {missing} <Pic name="ui/coin" /> וזה שלי!</>
               : <>לקנות ב-{item.price} <Pic name="ui/coin" /></>}
