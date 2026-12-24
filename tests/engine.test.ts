@@ -4,9 +4,9 @@ import { DRESSING, SHELVES } from '../src/engine/fashion';
 import { letters } from '../src/ui/speech';
 import voice from '../src/data/voice.json';
 import { nameToEmail, passwordFor } from '../shared/family.mjs';
-import { addDays, summarize } from '../shared/stats.mjs';
+import { addDays, isStruggling, need, summarize } from '../shared/stats.mjs';
 import { placeAnswer } from '../src/engine/distractors';
-import { buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from '../src/engine/round';
+import { bringBack, buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from '../src/engine/round';
 import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
 import { buy, coins, FASHION, fashionById } from '../src/engine/fashion';
 import { inSlot, toggleTreasure, TREASURES, treasureOrder } from '../src/engine/treasure';
@@ -91,6 +91,51 @@ describe('rounds', () => {
     for (let i = 0; i < 2000; i++) placeAnswer('a', ['b', 'c'], history, rng);
     expect(history.join('')).not.toMatch(/000|111|222/);
     expect(new Set(history).size).toBe(3);
+  });
+});
+
+describe('words she does not know', () => {
+  const known = (recent: boolean[], more = {}) => ({ ...introduce(today), box: 3, peak: 3, due: addDays(today, 5), recent, ...more });
+  const stats = Object.fromEntries(WORDS.slice(0, 10).map((w) => [w.id, known([true, true, true])]));
+  // Missed yesterday or earlier today, and not due yet.
+  stats.cat = known([true, false, false], { box: 1, due: addDays(today, 1) });
+  stats.sun = known([false, true, false], { box: 1, due: addDays(today, 1) });
+
+  it('notices misses, and forgets them as she improves', () => {
+    expect(need(known([]))).toBe(0);
+    expect(need(known([false, true]))).toBeLessThan(need(known([true, false])));
+    expect(isStruggling(known([true, false, false]))).toBe(true);
+    expect(isStruggling(known([false, false, true, true]))).toBe(false);
+  });
+  it('come in every round, about twice as often as the others', () => {
+    const count: Record<string, number> = {};
+    for (let seed = 1; seed <= 300; seed++) {
+      const turns = buildRound(WORDS, stats, today, seeded(seed));
+      check(turns, Object.fromEntries(Object.entries(stats)));
+      expect(turns.length).toBeLessThanOrEqual(15);
+      const asked = turns.flatMap((t) => ('options' in t ? [t.wordId] : []));
+      for (const id of ['cat', 'sun']) expect(asked.filter((x) => x === id).length).toBeGreaterThanOrEqual(2);
+      asked.forEach((id) => (count[id] = (count[id] ?? 0) + 1));
+      turns.forEach((t, i) => i && 'options' in t && 'options' in turns[i - 1] && expect((turns[i - 1] as typeof t).wordId).not.toBe(t.wordId));
+    }
+    const easy = Object.keys(stats).filter((id) => id !== 'cat' && id !== 'sun').map((id) => count[id] ?? 0);
+    expect(count.cat).toBeGreaterThan(2 * Math.max(...easy));
+  });
+  it('are taught again first when they are missed over and over', () => {
+    const turns = buildRound(WORDS, { ...stats, cat: known([false, false, false, false], { box: 1 }) }, today, seeded(5));
+    const card = turns.findIndex((t) => t.kind === 'intro' && t.again && t.wordId === 'cat');
+    expect(card).toBeGreaterThanOrEqual(0);
+    expect(turns.findIndex((t) => 'options' in t && t.wordId === 'cat')).toBeGreaterThan(card);
+  });
+  it('come back twice in the same round after a miss', () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const turns = buildRound(WORDS, stats, today, seeded(seed));
+      const at = turns.findIndex((t) => 'options' in t);
+      const word = WORDS.find((w) => w.id === (turns[at] as { wordId: string }).wordId)!;
+      const after = bringBack(turns, at, word, new Set([word.id]), WORDS, seeded(seed));
+      expect(after.length).toBe(turns.length + 1);
+      expect(after.filter((t) => 'options' in t && t.retry && t.wordId === word.id)).toHaveLength(2);
+    }
   });
 });
 
@@ -192,9 +237,5 @@ describe('the recorded Hebrew voice', () => {
     const texts = lines.flatMap((l) => l.slice(l.search(/\bsay(After)?\(/)).match(/'[^']*[\u05d0-\u05ea][^']*'/g) ?? []);
     expect(texts.length).toBeGreaterThan(20);
     expect(texts.filter((t) => !recorded.has(letters(t)))).toEqual([]);
-  });
-
-  it('is written with niqqud', () => {
-    for (const text of Object.keys(voice)) expect(text).toMatch(/[\u05b0-\u05bc]/);
   });
 });

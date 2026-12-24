@@ -11,11 +11,16 @@ export function addDays(date, n) {
   return localDate(d);
 }
 
-export function isStruggling(stat) {
+/** How much practice a word needs, 0 to 1: the share of misses among the last answers, where the newest count most. */
+export function need(stat) {
   const recent = stat.recent ?? [];
-  if (recent.length < 3) return false;
-  return recent.filter(Boolean).length / recent.length < 0.6;
+  const misses = recent.reduce((sum, ok, i) => sum + (ok ? 0 : i + 1), 0);
+  // The extra 1 keeps a single slip from counting as much as a habit.
+  return misses / ((recent.length * (recent.length + 1)) / 2 + 1);
 }
+
+/** Such words come back more often in the game, and are listed for the parent. */
+export const isStruggling = (stat) => need(stat) >= 0.4;
 
 /** @param words {Record<string, any>} @param sessions {any[]} */
 export function summarize(words, sessions, today = localDate()) {

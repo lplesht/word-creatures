@@ -9,6 +9,7 @@ const SHOTS = process.env.SHOTS ?? 'e2e-shots';
 const device = devices[process.env.DEVICE ?? 'iPhone 13'];
 
 const kinds = new Set();
+let reminded = false;
 const errors = [];
 
 async function open(browser) {
@@ -50,6 +51,7 @@ async function open(browser) {
       if (await page.evaluate(() => document.documentElement.scrollWidth > screen.width)) errors.push(`too wide: ${prompt}`);
       const turn = await page.$('.turn');
       if (await page.$('.introCard')) {
+        if ((await page.textContent('.introCard .ribbon')).includes('ניזכר')) { reminded = true; await shot('05-again'); }
         await page.click('.turn .go', { force: true });
         await page.waitForTimeout(1100);
       } else if (await page.$('.memory')) {
@@ -181,6 +183,8 @@ async function returning(browser, species) {
     ['dog', 'cat', 'fish', 'bird', 'apple', 'banana', 'milk', 'sun', 'ball', 'car'].forEach((id, i) => {
       const box = 2 + (i % 4);
       words[id] = { box, peak: box, due: today, correct: 3, wrong: 0, recent: [true, true, true] };
+      // One word she keeps missing: it is shown again before it is asked.
+      if (id === 'cat') words[id] = { ...words[id], box: 1, wrong: 4, recent: [false, false, false, false] };
     }, species);
     const sessions = [1, 2, 3].map((n) => ({ id: `s${n}`, date: today, start: n, activeSec: 300, turns: 14, correct: 12, done: true, boss: false }));
     localStorage.setItem(`wc:progress:${child.uid}`, JSON.stringify({ words, sessions, world: { species } }));
@@ -213,6 +217,7 @@ async function bossRound(browser) {
   const browser = await chromium.launch();
   const results = await Promise.allSettled([firstDay(browser), laterDay(browser), bossRound(browser)]);
   results.forEach((r) => r.status === 'rejected' && errors.push(String(r.reason)));
+  if (!reminded) errors.push('the missed word was not shown again');
   console.log(`Played ${kinds.size} different screens; errors: ${errors.length}`);
   errors.forEach((e) => console.log(e));
   await browser.close();

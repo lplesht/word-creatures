@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { MEMORY_BONUS } from '../engine/fashion';
-import { makeChoice, type Turn } from '../engine/round';
+import { bringBack, type Turn } from '../engine/round';
 import { Creature, Monster, type Mood } from '../world/Creature';
 import type { Species } from '../engine/world';
 import { artUrl, Pic } from '../ui/Pic';
@@ -77,8 +77,8 @@ export function Round({ turns: initial, boss, species, stage, wearing, known, on
     if (turn.kind === 'intro') {
       const w = byId.get(turn.wordId)!;
       const first = !explained.current.has('intro');
-      explained.current.add('intro');
-      say(...(first ? [{ he: 'מילה חדשה! הקשיבי ותגידי אחריי!' }] : []), { en: w.en }, { he: spoken(w) }, { en: w.en });
+      if (!turn.again) explained.current.add('intro');
+      say(...(turn.again ? [{ he: 'בואי ניזכר ביחד!' }] : first ? [{ he: 'מילה חדשה! הקשיבי ותגידי אחריי!' }] : []), { en: w.en }, { he: spoken(w) }, { en: w.en });
       return;
     }
     if (turn.kind === 'memory') {
@@ -164,10 +164,7 @@ export function Round({ turns: initial, boss, species, stage, wearing, known, on
     if (!turn.retry && !(ok && turn.kind === 'yesNo')) onAnswer(turn.wordId, ok);
     if (!ok && !retried.current.has(turn.wordId)) {
       retried.current.add(turn.wordId);
-      const again = makeChoice('hearPick', byId.get(turn.wordId)!, metSoFar(), [], Math.random) as Extract<Turn, { options: string[] }>;
-      const copy = [...turns];
-      copy.splice(index + 3, 0, { ...again, retry: true });
-      setTurns(copy);
+      setTurns(bringBack(turns, index, byId.get(turn.wordId)!, retried.current, metSoFar()));
     }
   }
 
@@ -180,7 +177,7 @@ export function Round({ turns: initial, boss, species, stage, wearing, known, on
     setTimeout(next, 950);
   }
 
-  const prompt = turn.kind === 'intro' ? 'הקשיבי וחזרי בקול!' : turn.kind === 'memory' ? 'מצאי זוגות: תמונה וקול' : PROMPTS[turn.kind];
+  const prompt = turn.kind === 'intro' ? 'הקשיבי ותגידי אחריי!' : turn.kind === 'memory' ? 'מצאי זוגות: תמונה וקול' : PROMPTS[turn.kind];
   return (
     <main class={`screen round ${boss ? 'bossRound' : ''}`}>
       <Scene species={species} />
@@ -201,7 +198,7 @@ export function Round({ turns: initial, boss, species, stage, wearing, known, on
         <p key={index} class="prompt">{prompt}</p>
       </div>
       {turn.kind === 'intro' ? (
-        <Intro key={index} wordId={turn.wordId} onDone={(el) => { onIntro(turn.wordId); finish(el); }} />
+        <Intro key={index} wordId={turn.wordId} again={turn.again} onDone={(el) => { onIntro(turn.wordId); finish(el); }} />
       ) : turn.kind === 'memory' ? (
         <Memory key={index} wordIds={turn.wordIds} onTap={tap} onPair={() => setMood('happy')} onDone={finish} />
       ) : (
