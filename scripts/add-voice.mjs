@@ -25,6 +25,15 @@ const pauses = loud.slice(1).map((f, i) => ({ from: loud[i], to: f, len: f - lou
 const cuts = pauses.slice(0, pieces - 1).sort((a, b) => a.from - b.from);
 if (cuts.length !== pieces - 1 || cuts.some((c) => c.len < 20)) throw new Error('The pauses do not match the number of texts. Record fewer texts at once.');
 
+/** A hard פּ or כּ closes the mouth, so there is silence inside the word; a soft פ or כ hisses through. A transcription does not notice the difference. */
+function stops(clip) {
+  const level = [];
+  for (let i = 0; i + FRAME <= clip.length; i += FRAME) level.push(Math.sqrt(clip.subarray(i, i + FRAME).reduce((sum, v) => sum + v * v, 0) / FRAME));
+  const from = level.findIndex((v) => v > 0.018);
+  const inside = level.slice(from, level.findLastIndex((v) => v > 0.018));
+  return inside.some((v, i) => i && v < 0.004 && inside[i - 1] < 0.004);
+}
+
 const path = fileURLToPath(new URL('../src/data/voice.json', import.meta.url));
 const voice = JSON.parse(readFileSync(path, 'utf8'));
 texts.forEach((text, n) => {
@@ -37,7 +46,10 @@ texts.forEach((text, n) => {
   const gain = Math.min(0.16 / rms, 0.95 / clip.reduce((m, v) => Math.max(m, Math.abs(v)), 0));
   const pcm = Int16Array.from(clip, (v) => v * gain * 32767);
   const mp3 = ffmpeg(['-f', 's16le', '-ar', `${RATE}`, '-ac', '1', '-i', '-', '-b:a', '48k', '-map_metadata', '-1', '-f', 'mp3', '-'], Buffer.from(pcm.buffer));
+  // One recording per text, also when it is written with different niqqud.
+  const same = (a) => a.replace(/[^a-z\u05d0-\u05ea]/gi, '');
+  for (const old of Object.keys(voice)) if (same(old) === same(text)) delete voice[old];
   voice[text] = mp3.toString('base64');
-  console.log(`${text}  ${(clip.length / RATE).toFixed(2)} s`);
+  console.log(`${text}  ${(clip.length / RATE).toFixed(2)} s${/^[\u05d0-\u05ea][^ ]*[פכ]/.test(text) ? `  ${stops(clip) ? 'HARD p/k inside' : 'soft f/kh inside'}` : ''}`);
 });
 writeFileSync(path, JSON.stringify(voice, null, 0).replaceAll('","', '",\n"'));
