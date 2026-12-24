@@ -196,6 +196,13 @@ export function App() {
       onTreasures={() => setView({ name: 'treasures' })}
       onShop={() => setView({ name: 'shop' })}
       onSwitch={leave}
+      onDemoCoins={store.demo ? () => {
+        const now = Date.now();
+        const gift = { id: String(now), start: now, date: localDate(), activeSec: 0, turns: 300, correct: 0, done: true, boss: false };
+        store.saveSession(uid, gift);
+        update({ ...data.current!, sessions: [...data.current!.sessions, gift] });
+        setView({ name: 'shop' });
+      } : undefined}
     />
   );
 }

@@ -65,9 +65,11 @@ interface Props {
   onTreasures(): void;
   onShop(): void;
   onSwitch(): void;
+  /** Demo only: opens the shop at once, with coins to spend. */
+  onDemoCoins?(): void;
 }
 
-export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, onShop, onSwitch }: Props) {
+export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, onShop, onSwitch, onDemoCoins }: Props) {
   const rounds = progress.sessions.filter((s) => s.done).length;
   const stage = creatureStage(progress.words, rounds);
   const money = coins(progress.sessions, progress.world);
@@ -129,10 +131,11 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
         )
       )}
       <nav>
-        {stage > 0 && <button class={`chunk shopDoor${canBuy ? ' ready' : ''}`} onClick={onShop}><Pic name="ui/shop" />חנות{canBuy && <i class="dot" />}</button>}
+        <button class={`chunk shopDoor${stage === 0 ? ' closed' : canBuy ? ' ready' : ''}`} onClick={() => (stage === 0 ? say({ he: 'עוד משחק אחד והחנות נפתחת!' }) : onShop())}><Pic name="ui/shop" />חנות{stage > 0 && canBuy && <i class="dot" />}</button>
         <button class="chunk" onClick={onAlbum}><Pic name="ui/album" />מדבקות</button>
         <button class="chunk" onClick={onTreasures}><Pic name="ui/gift" />אוצרות</button>
       </nav>
+      {onDemoCoins && <button class="demoCoins" onClick={onDemoCoins}>הדגמה: 300 מטבעות וישר לחנות</button>}
       <button class="link" onClick={onSwitch}>החלפת שחקנית</button>
     </main>
   );
