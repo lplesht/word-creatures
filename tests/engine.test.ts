@@ -4,6 +4,7 @@ import { addDays, summarize } from '../shared/stats.mjs';
 import { placeAnswer } from '../src/engine/distractors';
 import { buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from '../src/engine/round';
 import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
+import { buy, coins, FASHION, fashionById } from '../src/engine/fashion';
 import { inSlot, toggleTreasure, TREASURES, treasureOrder } from '../src/engine/treasure';
 import { bossState, creatureStage, growth } from '../src/engine/world';
 import { WORDS } from '../src/words';
@@ -119,6 +120,24 @@ describe('rewards', () => {
     expect(creatureStage(stats([4, 4, 4, 3]), 1)).toBe(1);
     expect(creatureStage(stats([4, 4, 4, 4]), 1)).toBe(2);
     expect(growth(stats([4, 4, 4, 4]))).toBeCloseTo(4 / 12);
+  });
+});
+
+describe('shop', () => {
+  const session = (turns: number, bonus?: number) => ({ id: `${turns}`, start: 1, date: today, activeSec: 1, turns, correct: turns, done: true, boss: false, bonus });
+  it('sells something after the first round, and never goes into debt', () => {
+    const first = buy({}, [session(16)], 'nailspink', toggleTreasure);
+    expect(first).toMatchObject({ bought: ['nailspink'], wearing: ['nailspink'] });
+    expect(coins([session(16)], first)).toBe(16 - fashionById.get('nailspink')!.price);
+    expect(buy(first, [session(16)], 'princess', toggleTreasure)).toBe(first);
+    expect(buy(first, [session(160)], 'nailspink', toggleTreasure)).toBe(first);
+    expect(coins([session(10, 6)], {})).toBe(16);
+  });
+  it('shares places between treasures and bought things', () => {
+    expect(toggleTreasure(['hat', 'tutu'], 'tiara')).toEqual(['tutu', 'tiara']);
+    expect(toggleTreasure(['tiara'], 'crown')).toEqual(['crown']);
+    const ids = [...FASHION, ...TREASURES].map((x) => x.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 

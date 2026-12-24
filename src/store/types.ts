@@ -10,13 +10,17 @@ export interface Session {
   correct: number;
   done: boolean;
   boss: boolean;
+  /** Extra coins for words remembered from earlier rounds. */
+  bonus?: number;
 }
 
 export interface World {
   species?: Species;
   lastBossWeek?: string;
-  /** Treasures on display, by id. */
+  /** Treasures and shop items in use, by id. */
   wearing?: string[];
+  /** Things bought in the shop, by id. */
+  bought?: string[];
 }
 
 export interface Profile {

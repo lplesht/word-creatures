@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { coins, FASHION } from '../engine/fashion';
 import { inSlot } from '../engine/treasure';
 import { BOSS_AFTER_ROUNDS, bossState, creatureStage, growth, SPECIES, type Species } from '../engine/world';
 import { burst, hearts } from '../fx/fx';
@@ -62,13 +63,15 @@ interface Props {
   onBoss(): void;
   onAlbum(): void;
   onTreasures(): void;
+  onShop(): void;
   onSwitch(): void;
 }
 
-export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, onSwitch }: Props) {
+export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, onShop, onSwitch }: Props) {
   const rounds = progress.sessions.filter((s) => s.done).length;
   const stage = creatureStage(progress.words, rounds);
-  const stars = progress.sessions.reduce((n, s) => n + s.turns, 0);
+  const money = coins(progress.sessions, progress.world);
+  const canBuy = FASHION.some((f) => f.price <= money && !progress.world.bought?.includes(f.id));
   const boss = bossState(progress.sessions, progress.world.lastBossWeek);
   const species = progress.world.species!;
   const known = WORDS.filter((w) => progress.words[w.id]);
@@ -97,7 +100,7 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
       <Scene species={species} />
       <header>
         <div class="pill name">{profile.firstName}</div>
-        <div class="pill stars"><Pic name="ui/star" /> <b dir="ltr">{stars}</b></div>
+        <div class="pill stars"><Pic name="ui/coin" /> <b dir="ltr">{money}</b></div>
       </header>
 
       <div class="stage">
@@ -126,6 +129,7 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
         )
       )}
       <nav>
+        {stage > 0 && <button class={`chunk shopDoor${canBuy ? ' ready' : ''}`} onClick={onShop}><Pic name="ui/shop" />חנות{canBuy && <i class="dot" />}</button>}
         <button class="chunk" onClick={onAlbum}><Pic name="ui/album" />מדבקות</button>
         <button class="chunk" onClick={onTreasures}><Pic name="ui/gift" />אוצרות</button>
       </nav>

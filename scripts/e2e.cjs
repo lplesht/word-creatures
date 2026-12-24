@@ -114,6 +114,27 @@ async function firstDay(browser) {
   await page.click('.creatureTap', { force: true });
   await page.waitForTimeout(400);
   await shot('06-home-after');
+  await page.click('.shopDoor', { force: true });
+  await page.waitForTimeout(700);
+  await page.click('[role=tab] >> text=לק');
+  await page.click('[data-item="nailspink"]');
+  await page.waitForTimeout(300);
+  await shot('12-shop-trying');
+  await page.click('.buy');
+  await page.waitForTimeout(900);
+  await shot('12-shop-bought');
+  if (!(await page.$('[data-item="nailspink"] .mine'))) errors.push('the first item could not be bought');
+  await page.click('[role=tab] >> text=בגדים');
+  await page.click('[data-item="princess"]');
+  await page.waitForTimeout(900);
+  await shot('12-shop-later');
+  for (const [tab, item] of [['תכשיטים', 'flowercrown'], ['איפור', 'butterfly']]) {
+    await page.click(`[role=tab] >> text=${tab}`);
+    await page.click(`[data-item="${item}"]`);
+    await page.waitForTimeout(800);
+    await shot(`12-shop-${item}`);
+  }
+  await page.click('[aria-label="חזרה"]');
   await page.click('.chunk >> text=אוצרות');
   await page.waitForTimeout(900);
   await shot('06b-treasures');

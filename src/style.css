@@ -142,9 +142,14 @@ footer { margin-top: auto; padding-top: 12px; display: flex; gap: 14px; }
 .bossSoon { display: flex; align-items: center; gap: 8px; padding: 2px 16px 2px 14px; border-radius: 99px; background: #fffaf0e6; font-weight: 700; }
 .bossSoon i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--ink); }
 .bossSoon .on { background: #a052e0; }
-nav { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+nav { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 9px; }
+.shopDoor { position: relative; --edge: #ff9fd2; background: #ffe3f2; }
+.shopDoor.ready { animation: nudge 1.8s ease-in-out infinite; }
+.shopDoor .dot { position: absolute; top: -8px; left: -4px; width: 24px; height: 24px; border-radius: 50%; background: var(--go); border: 4px solid #fff; animation: pump 1s infinite; }
 .chunk { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 62px; border-radius: 24px; background: var(--cream); border: 4px solid var(--ink); box-shadow: inset 0 -6px 0 var(--edge), 0 5px 0 var(--ink); font-size: 1.25rem; font-weight: 700; padding-bottom: 5px; }
 .chunk .pic { width: 40px; }
+nav .chunk { flex-direction: column; gap: 0; padding: 4px 2px 9px; font-size: 1.15rem; }
+nav .chunk .pic { width: 44px; }
 
 /* A round */
 .round { gap: 8px; }
@@ -211,6 +216,24 @@ nav { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .heToEn .pic.beside { width: 76px; flex: none; }
 .heToEn .stimulus { max-width: 100%; gap: 10px; }
 .heToEn .sign { padding: 12px 16px; font-size: 2.2rem; }
+/* Shop */
+.shop { gap: 9px; overflow: clip; }
+.mirror { position: relative; width: 100%; height: 224px; display: flex; align-items: flex-end; justify-content: center; }
+.mirror .creature { position: relative; }
+.tabs { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.tabs button { min-height: 46px; border-radius: 18px; background: #fffaf0e6; border: 3px solid var(--ink); font-weight: 700; font-size: 1.05rem; }
+.tabs .on { background: #ff7cbb; color: #fff; }
+.shelf { flex: 1; min-height: 218px; max-height: 330px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: 10px; padding: 12px; }
+.shelf .sticker { overflow: visible; aspect-ratio: .98; justify-content: space-between; border: 3px solid transparent; box-shadow: 0 3px 8px #3b1d4a33; }
+.shelf .sticker.trying { border-color: #ff7cbb; background: #fff0f8; scale: 1.04; }
+.shelf .sticker.on { box-shadow: 0 0 0 3px var(--good); }
+.fashionIcon { flex: 1; min-height: 0; width: 86%; overflow: hidden; }
+.price, .mine { display: flex; align-items: center; gap: 3px; padding: 0 9px; border-radius: 99px; font-size: 1.05rem; background: #efe3d3; }
+.price.can { background: #ffe58f; }
+.shelf .price .pic { width: 20px; }
+.mine { background: #c9f8d5; }
+.big.buy .pic { width: 34px; }
+.big.later { --a: #c79be8; --b: #9a63d8; }
 /* Letter games: toy blocks */
 .blocks .card { min-height: 112px; border-radius: 22px; color: #fff; background: var(--tone); box-shadow: inset 0 6px 0 #ffffff59, inset 0 -10px 0 #00000026, 0 6px 0 var(--ink); padding-bottom: 12px; }
 .blocks .card:nth-child(1) { --tone: #ff6b7d; rotate: -3deg; }
@@ -310,6 +333,12 @@ nav { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .wordList .pic { width: 28px; }
 
 @media (max-height: 740px) {
+  .growthBox:has(+ .newStickers) { display: none; }
+  nav .chunk { flex-direction: row; gap: 3px; font-size: 1rem; }
+  nav .chunk .pic { width: 28px; }
+  .mirror { height: 172px; }
+  .mirror .creature { width: 158px; height: 171px; }
+  .shelf { min-height: 190px; max-height: 262px; }
   .stage { min-height: 210px; }
   .stage.short { min-height: 200px; }
   .stage > .creatureTap .creature { width: 190px; height: 205px; }

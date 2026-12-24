@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { MEMORY_BONUS } from '../engine/fashion';
 import { makeChoice, type Turn } from '../engine/round';
 import { Creature, Monster, type Mood } from '../world/Creature';
 import type { Species } from '../engine/world';
@@ -19,6 +20,7 @@ export interface Tally {
   activeSec: number;
   turns: number;
   correct: number;
+  bonus: number;
   done: boolean;
 }
 
@@ -28,6 +30,8 @@ interface Props {
   species: Species;
   stage: number;
   wearing?: string[];
+  /** Words from earlier rounds. Remembering one earns extra coins. */
+  known: string[];
   onAnswer(wordId: string, ok: boolean): void;
   onIntro(wordId: string): void;
   onProgress(tally: Tally): void;
@@ -36,15 +40,17 @@ interface Props {
 
 const PRAISE = ['יש!', 'מעולה!', 'וואו!', 'אלופה!', 'מדהים!', 'בול!', 'איזה יופי!', 'כוכבת!'];
 
-export function Round({ turns: initial, boss, species, stage, wearing, onAnswer, onIntro, onProgress, onExit }: Props) {
+export function Round({ turns: initial, boss, species, stage, wearing, known, onAnswer, onIntro, onProgress, onExit }: Props) {
   const [turns, setTurns] = useState(initial);
   const [index, setIndex] = useState(0);
   const [mood, setMood] = useState<Mood>('idle');
   const [streak, setStreak] = useState(0);
   const [stars, setStars] = useState(0);
   const [praise, setPraise] = useState('');
+  const [extra, setExtra] = useState(0);
+  const old = useRef(new Set(known));
   const [hit, setHit] = useState(false);
-  const tally = useRef({ ms: 0, last: Date.now(), turns: 0, correct: 0 });
+  const tally = useRef({ ms: 0, last: Date.now(), turns: 0, correct: 0, bonus: 0 });
   const explained = useRef(new Set<string>());
   const retried = useRef(new Set<string>());
   const buddy = useRef<HTMLDivElement>(null);
@@ -91,19 +97,22 @@ export function Round({ turns: initial, boss, species, stage, wearing, onAnswer,
     const t = tally.current;
     t.turns++;
     const done = index + 1 >= turns.length;
-    onProgress({ activeSec: Math.round(t.ms / 1000), turns: t.turns, correct: t.correct, done });
+    onProgress({ activeSec: Math.round(t.ms / 1000), turns: t.turns, correct: t.correct, bonus: t.bonus, done });
     if (!done) setIndex(index + 1);
   }
 
-  /** Every finished turn earns a star, however many tries it took. */
-  function starFrom(el: Element | null) {
-    fly(artUrl('ui/star'), el, counter.current).then(() => {
+  /** Every finished turn earns a coin, however many tries it took. */
+  function coinFrom(el: Element | null, n = 1) {
+    fly(artUrl('ui/coin'), el, counter.current).then(() => {
       if (!alive.current) return;
-      setStars((n) => n + 1);
+      setStars((all) => all + n);
       sfx.star();
       burst(counter.current, { count: 12, power: 6, shapes: ['star'], colors: ['#ffe14d', '#ffb627'] });
     });
   }
+
+  /** A word from an earlier round, answered from memory. A yes/no is half luck. */
+  const remembered = () => 'options' in turn && turn.kind !== 'yesNo' && !turn.retry && old.current.has(turn.wordId);
 
   function right(card: Element | null, first: boolean) {
     const run = first ? streak + 1 : 0;
@@ -111,7 +120,10 @@ export function Round({ turns: initial, boss, species, stage, wearing, onAnswer,
     setPraise(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
     sfx.good(run);
     burst(card, { count: 34 + Math.min(run, 6) * 9, power: 11 + Math.min(run, 6) });
-    starFrom(card);
+    const gift = first && remembered() ? MEMORY_BONUS : 0;
+    setExtra(gift);
+    tally.current.bonus += gift;
+    coinFrom(card, 1 + gift);
     if (boss) {
       setMood('happy');
       fly(artUrl('ui/star'), buddy.current, monster.current, { size: 70, ms: 520, spin: 720 }).then(() => {
@@ -163,7 +175,8 @@ export function Round({ turns: initial, boss, species, stage, wearing, onAnswer,
   function finish(from: Element | null) {
     setMood('happy');
     sfx.good(1);
-    starFrom(from);
+    setExtra(0);
+    coinFrom(from);
     setTimeout(next, 950);
   }
 
@@ -174,7 +187,7 @@ export function Round({ turns: initial, boss, species, stage, wearing, onAnswer,
       <header>
         <button class="icon" aria-label="יציאה" onClick={onExit}><b class="cross" /></button>
         <div class="meter"><i style={{ '--full': Math.max(0.04, shown.current) }} /></div>
-        <div class="pill stars" ref={counter}><Pic name="ui/star" /> <b key={stars} class="bump" dir="ltr">{stars}</b></div>
+        <div class="pill stars" ref={counter}><Pic name="ui/coin" /> <b key={stars} class="bump" dir="ltr">{stars}</b></div>
       </header>
       <div class="buddyRow">
         <div class={`buddy ${turn.kind === 'feed' ? 'hungry' : ''}`} ref={buddy}>
@@ -194,7 +207,7 @@ export function Round({ turns: initial, boss, species, stage, wearing, onAnswer,
       ) : (
         <Choice key={index} turn={turn} onTap={tap} onFirstTry={firstTry} onRight={right} onWrong={wrong} onSolved={next} />
       )}
-      {praise && <div key={`${index}`} class="praise" aria-hidden="true">{praise}{streak > 1 && <small>{streak} ברצף!</small>}</div>}
+      {praise && <div key={`${index}`} class="praise" aria-hidden="true">{praise}{extra > 0 ? <small>זכרת! עוד {extra} מטבעות</small> : streak > 1 && <small>{streak} ברצף!</small>}</div>}
     </main>
   );
 }

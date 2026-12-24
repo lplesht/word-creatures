@@ -9,7 +9,7 @@ import { byId } from '../words';
 import { Creature, Monster } from './Creature';
 import { Scene } from './Scene';
 
-export interface Prize { boss: boolean; from: number; to: number; stickers: string[]; stars: number; treasure?: Treasure; growth: [from: number, to: number] }
+export interface Prize { boss: boolean; from: number; to: number; stickers: string[]; stars: number; bonus: number; treasure?: Treasure; growth: [from: number, to: number] }
 interface Props extends Prize { species: Species; wearing?: string[]; onHome(): void; onAgain(): void }
 
 /** Runs a script of delayed steps, and drops what is left when the screen closes. */
@@ -96,13 +96,16 @@ function Chest({ treasure, onNext }: { treasure: Treasure; onNext(): void }) {
   );
 }
 
-function Summary({ boss, stars, stickers, species, to, wearing, growth, onHome, onAgain }: Props) {
+function Summary({ boss, stars: turns, bonus, stickers, species, to, wearing, growth, onHome, onAgain }: Props) {
+  const stars = turns + bonus;
+  // The count takes about as long however many there are.
+  const pace = Math.min(90, 1500 / stars);
   const [count, setCount] = useState(0);
   const [full, setFull] = useState(growth[0]);
   const steps: [number, () => void][] = [[200, () => { party(); sfx.win(); }], [500, () => say({ he: boss ? 'ניצחנו! המפלצת רוצה להיות חברה שלנו' : 'כל הכבוד! איזה משחק נהדר' })]];
   steps.push([1000, () => setFull(growth[1])]);
-  for (let i = 1; i <= stars; i++) steps.push([400 + i * 90, () => { setCount(i); sfx.tap(); }]);
-  stickers.forEach((_, i) => steps.push([700 + stars * 90 + i * 260, () => sfx.star()]));
+  for (let i = 1; i <= stars; i++) steps.push([400 + i * pace, () => { setCount(i); sfx.tap(); }]);
+  stickers.forEach((_, i) => steps.push([700 + stars * pace + i * 260, () => sfx.star()]));
   useTimeline(steps, []);
   return (
     <>
@@ -112,7 +115,8 @@ function Summary({ boss, stars, stickers, species, to, wearing, growth, onHome, 
         {boss && <Monster size={150} friend />}
         <Creature species={species} stage={to} size={boss ? 170 : 220} mood="happy" wearing={wearing} />
       </div>
-      <div class="pill big stars"><Pic name="ui/star" /> <b dir="ltr">{count}</b></div>
+      <div class="pill big stars"><Pic name="ui/coin" /> <b dir="ltr">{count}</b></div>
+      {bonus > 0 && <p class="note">{bonus} מהם על מילים שזכרת!</p>}
       {growth[1] < 1 && (
         <div class="growthBox">
           <span>לומדים וגדלים!</span>
@@ -122,7 +126,7 @@ function Summary({ boss, stars, stickers, species, to, wearing, growth, onHome, 
       {stickers.length > 0 && (
         <div class="book newStickers">
           <p>מדבקות חדשות!</p>
-          <div>{stickers.map((id, i) => <span key={id} style={{ animationDelay: `${0.7 + stars * 0.09 + i * 0.26}s` }}><Pic name={id} /><b class="en small" dir="ltr">{byId.get(id)!.en}</b></span>)}</div>
+          <div>{stickers.map((id, i) => <span key={id} style={{ animationDelay: `${0.7 + (stars * pace) / 1000 + i * 0.26}s` }}><Pic name={id} /><b class="en small" dir="ltr">{byId.get(id)!.en}</b></span>)}</div>
         </div>
       )}
       <button class="big go" onClick={onHome}>חזרה הביתה</button>

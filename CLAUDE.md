@@ -8,3 +8,4 @@ Hebrew (RTL) English-learning PWA for young children. Preact + Vite, Firebase, G
 - No punishment in the game: no lives, timers or lost progress.
 - Pictures: words in `public/art/<id>.png`, treasures in `public/art/treasure/` (Fluent Emoji 3D, MIT, `npm run art`). Creatures and scenery are original SVG in `src/world/`; never set `transform-box` on elements that also have an SVG `transform` attribute.
 - Every action in the game gets a visible and audible reaction (`src/fx/`). Animate only transform and opacity where possible, for iPhone speed.
+- Coins are derived (finished turns plus memory bonuses, less what was bought), never stored. The shop catalogue is `src/engine/fashion.ts`; its drawings are original SVG in `src/world/Fashion.tsx`, in the creatures' shared 240x260 space. Never raise a price of an item that is already live: it would take coins away.

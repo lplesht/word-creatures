@@ -1,8 +1,10 @@
 import type { ComponentChildren } from 'preact';
 import { useId } from 'preact/hooks';
 import { inSlot } from '../engine/treasure';
+import { fashionById } from '../engine/fashion';
 import type { Species } from '../engine/world';
 import { artUrl } from '../ui/Pic';
+import { Back, Bag, EyeShadow, FashionDefs, FootNails, HandNails, HeadPiece, MakeUp, Neck, Outfit, Shoes, Sleeve, type Features } from './Fashion';
 
 /** Original artwork, lit from the top left. Stage 0 is the egg, 1 sits in its shell, 4 is fully grown. */
 export type Mood = 'idle' | 'happy' | 'oops' | 'eat';
@@ -139,7 +141,9 @@ function Wings({ species, stage, c }: { species: Species; stage: number; c: Pain
   );
 }
 
-function Body({ species, stage, c }: { species: Species; stage: number; c: Paint }) {
+type Worn = (slot: Parameters<typeof inSlot>[1]) => string | undefined;
+
+function Body({ species, stage, c, id, on }: { species: Species; stage: number; c: Paint; id: string; on: Worn }) {
   const foot = species === 'owl' ? c.accent : species === 'star' ? c.accent : c.fur;
   return (
     <g>
@@ -152,7 +156,17 @@ function Body({ species, stage, c }: { species: Species; stage: number; c: Paint
       {species === 'fluff' && <path d="M88 166q8 26 16 14 6 22 16 10 10 12 16-10 8 12 16-14-32-22-64 0z" fill={c.belly} />}
       <ellipse cx="120" cy="164" rx="42" ry="10" fill={c.p.fur[2]} opacity=".35" />
       {species === 'moss' && stage >= 2 && [82, 97, 113, 128, 143, 158].map((x, i) => <ellipse key={x} cx={x} cy={170 + (i === 0 || i === 5 ? -5 : 0)} rx="12" ry="7" fill={c.accent} transform={`rotate(${i % 2 ? 24 : -24} ${x} 170)`} />)}
-      <Mirror draw={(side) => <g class={`arm ${side}`}><ellipse cx="80" cy="192" rx="12" ry="22" fill={c.fur} transform="rotate(20 80 192)" /></g>} />
+      {on('shoes') ? <Shoes item={on('shoes')} id={id} /> : <FootNails item={on('nails')} />}
+      <Outfit item={on('outfit')} id={id} />
+      <Neck item={on('neck')} id={id} />
+      <Mirror draw={(side) => (
+        <g class={`arm ${side}`}>
+          <ellipse cx="80" cy="192" rx="12" ry="22" fill={c.fur} transform="rotate(20 80 192)" />
+          <Sleeve item={on('outfit')} id={id} />
+          <HandNails item={on('nails')} />
+        </g>
+      )} />
+      <Bag item={on('bag')} id={id} />
     </g>
   );
 }
@@ -241,15 +255,17 @@ function Ears({ species, stage, by, c }: { species: Species; stage: number; by: 
   );
 }
 
-function Face({ species, mood, id, c }: { species: Species; mood: Mood; id: string; c: Paint }) {
+function Face({ species, mood, id, c, on }: { species: Species; mood: Mood; id: string; c: Paint; on: Worn }) {
   const big = species === 'owl' ? 1.18 : 1;
   const eyeY = species === 'bubble' ? 106 : 104;
   const eyeX = species === 'bubble' ? 80 : 88;
   const mouthY = species === 'star' || species === 'moss' ? 146 : 137;
   const open = mood === 'happy' || mood === 'eat';
+  const f: Features = { eyeX, eyeY, mouthY, species };
   return (
     <>
       <Mirror draw={() => <ellipse cx={eyeX - 14} cy={eyeY + 24} rx="12" ry="7" fill="#ff6f8f" opacity=".42" />} />
+      <EyeShadow item={on('eyes')} f={f} />
       <Mirror
         draw={() =>
           mood === 'happy' ? (
@@ -287,18 +303,19 @@ function Face({ species, mood, id, c }: { species: Species; mood: Mood; id: stri
             </g>
           ) : mood === 'oops' ? (
             <ellipse cx="120" cy={mouthY + 6} rx="6" ry="7" fill="#8b1f45" />
-          ) : species === 'bubble' ? (
+          ) : on('lips') ? null : species === 'bubble' ? (
             <path d="M96 130q24 24 48 0" stroke={INK} stroke-width="5" fill="none" stroke-linecap="round" />
           ) : (
             <path d={`M106 ${mouthY}q7 10 14 1 7 9 14-1`} stroke={INK} stroke-width="4.5" fill="none" stroke-linecap="round" />
           )}
         </>
       )}
+      <MakeUp cheeks={on('cheeks')} lips={mood === 'oops' ? undefined : on('lips')} stickers={on('stickers')} f={f} smiling={open} />
     </>
   );
 }
 
-function Head({ species, stage, mood, id, by, c }: { species: Species; stage: number; mood: Mood; id: string; by: number; c: Paint }) {
+function Head({ species, stage, mood, id, by, c, on }: { species: Species; stage: number; mood: Mood; id: string; by: number; c: Paint; on: Worn }) {
   return (
     <>
       <Ears species={species} stage={stage} by={by} c={c} />
@@ -317,7 +334,7 @@ function Head({ species, stage, mood, id, by, c }: { species: Species; stage: nu
       {species === 'owl' && <Mirror draw={() => <><circle cx="88" cy="106" r="37" fill={c.belly} />{[0, 1, 2, 3, 4].map((i) => <path key={i} d="M56 106h7" stroke={c.p.belly[2]} stroke-width="3" stroke-linecap="round" transform={`rotate(${i * 32 - 80} 88 106)`} />)}</>} />}
       {species === 'bubble' && <g fill={c.p.fur[2]} opacity=".3"><circle cx="104" cy="66" r="6" /><circle cx="122" cy="60" r="4" /><circle cx="140" cy="68" r="7" /></g>}
       <ellipse cx="92" cy="64" rx="28" ry="10" fill="#fff" opacity=".38" transform="rotate(-20 92 64)" />
-      <Face species={species} mood={mood} id={id} c={c} />
+      <Face species={species} mood={mood} id={id} c={c} on={on} />
       {species === 'star' && (
         <>
           <Grow x={120} y={56} by={by}>
@@ -385,11 +402,16 @@ export function Creature({ species, stage, size = 200, mood = 'idle', wearing, c
   const c: Paint = { p, fur: `url(#${id}fur)`, belly: `url(#${id}belly)`, accent: `url(#${id}accent)` };
   const by = [0, 0.62, 0.8, 1, 1.12][stage];
   const scale = [1, 0.84, 0.86, 0.94, 1][stage];
-  const hat = stage > 0 ? inSlot(wearing, 'head') : undefined;
-  const glasses = stage > 0 ? inSlot(wearing, 'face') : undefined;
+  const on: Worn = (slot) => (stage > 0 ? inSlot(wearing, slot) : undefined);
+  const hat = on('head');
+  const glasses = on('face');
+  const back = on('back');
+  // Clothes would be hidden by the shell, so a dressed newborn has stepped out of it.
+  const shell = stage === 1 && !on('outfit') && !on('shoes') && !on('bag') && !back;
   return (
     <svg class={`creature ${stage ? '' : 'egg'} ${mood}`} width={size} height={size * 1.08} viewBox="0 0 240 260" aria-hidden="true">
       <Defs id={id} p={p} />
+      {wearing?.some((x) => fashionById.has(x)) && <FashionDefs id={id} />}
       <ellipse class="shadow" cx="120" cy="245" rx="66" ry="11" fill="#1d1033" opacity=".22" />
       {stage >= 4 && <circle class="aura" cx="120" cy="140" r="140" fill={`url(#${id}aura)`} />}
       <g transform={`translate(120 244) scale(${scale}) translate(-120 -244)`}>
@@ -399,14 +421,16 @@ export function Creature({ species, stage, size = 200, mood = 'idle', wearing, c
           ) : (
             <>
               {stage > 1 && <Tail species={species} stage={stage} by={by} c={c} />}
-              <Wings species={species} stage={stage} c={c} />
-              <g class="breathe"><Body species={species} stage={stage} c={c} /></g>
+              <Back item={back} id={id} />
+              {back !== 'fairywings' && <Wings species={species} stage={stage} c={c} />}
+              <g class="breathe"><Body species={species} stage={stage} c={c} id={id} on={on} /></g>
               <g class="head">
-                <Head species={species} stage={stage} mood={mood} id={id} by={by} c={c} />
+                <Head species={species} stage={stage} mood={mood} id={id} by={by} c={c} on={on} />
                 {glasses && <image href={artUrl(`treasure/${glasses}`)} x="62" y="48" width="116" height="116" />}
-                {hat && <image href={artUrl(`treasure/${hat}`)} x={HATS[hat][0]} y={HATS[hat][1]} width={HATS[hat][2]} height={HATS[hat][2]} transform={`rotate(${HATS[hat][3]} ${HATS[hat][0] + HATS[hat][2] / 2} ${HATS[hat][1] + HATS[hat][2] / 2})`} />}
+                <HeadPiece item={hat} id={id} />
+                {hat && HATS[hat] && <image href={artUrl(`treasure/${hat}`)} x={HATS[hat][0]} y={HATS[hat][1]} width={HATS[hat][2]} height={HATS[hat][2]} transform={`rotate(${HATS[hat][3]} ${HATS[hat][0] + HATS[hat][2] / 2} ${HATS[hat][1] + HATS[hat][2] / 2})`} />}
               </g>
-              {stage === 1 && (
+              {shell && (
                 <g>
                   <path d="M48 200l18-17 18 19 18-19 18 19 18-19 18 19 18-19 18 17c0 32-30 48-72 48s-72-16-72-48z" fill={c.belly} />
                   <g fill={c.fur}>{[[80, 222, 0.8], [118, 226, 1], [158, 220, 0.8]].map(([x, y, s]) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`}><EggMark species={species} /></g>)}</g>

@@ -1,3 +1,5 @@
+import { fashionById, type FashionSlot } from './fashion';
+
 /** Things for the creature to wear, and for its world. Every finished round opens a chest with the next one. */
 export type Slot = 'head' | 'face' | 'sky' | 'left' | 'right';
 export interface Treasure { id: string; slot: Slot; he: string }
@@ -40,11 +42,14 @@ export function treasureOrder(uid: string): Treasure[] {
   return [list[first], ...list.filter((_, i) => i !== first)];
 }
 
+/** Treasures and things from the shop share the places on the creature. */
+const slotOf = (id: string) => TREASURES.find((t) => t.id === id)?.slot ?? fashionById.get(id)?.slot;
+
 /** One thing per place: putting something on takes off what was there. */
 export function toggleTreasure(wearing: string[], id: string): string[] {
   if (wearing.includes(id)) return wearing.filter((x) => x !== id);
-  const slot = TREASURES.find((t) => t.id === id)!.slot;
-  return [...wearing.filter((x) => TREASURES.find((t) => t.id === x)?.slot !== slot), id];
+  const slot = slotOf(id);
+  return [...wearing.filter((x) => slotOf(x) !== slot), id];
 }
 
-export const inSlot = (wearing: string[] | undefined, slot: Slot) => wearing?.find((id) => TREASURES.find((t) => t.id === id)?.slot === slot);
+export const inSlot = (wearing: string[] | undefined, slot: Slot | FashionSlot) => wearing?.find((id) => slotOf(id) === slot);
