@@ -36,7 +36,7 @@ export function Shop({ coins, bought, wearing, species, stage, onBuy, onToggle, 
   const timers = useRef<number[]>([]);
   const mirror = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    say({ he: 'ברוכים הבאים לחנות! לחצי על משהו כדי למדוד' });
+    say({ he: 'ברוכה הבאה לחנות! בחרי משהו ונמדוד!' });
     return () => {
       clearTimeout(calm.current);
       stopDressing();
@@ -106,7 +106,7 @@ export function Shop({ coins, bought, wearing, species, stage, onBuy, onToggle, 
     }
     if (missing > 0) {
       sfx.flip();
-      return say({ he: `עוד ${missing} מטבעות וזה שלך! בואי נשחק` });
+      return say({ he: 'עוד קצת מטבעות וזה שלך! בואי נשחק!' });
     }
     onBuy(item.id);
     sfx.star();

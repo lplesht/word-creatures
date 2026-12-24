@@ -20,7 +20,7 @@ interface Props {
 
 export function Treasures({ owned, wearing, species, stage, onToggle, onBack }: Props) {
   const [mood, setMood] = useState<Mood>('idle');
-  useEffect(() => say({ he: owned.length ? 'האוצרות שלי' : 'בסוף כל משחק מחכה תיבת אוצר!' }), []);
+  useEffect(() => say({ he: owned.length ? 'האוצרות שלך!' : 'בסוף כל משחק מחכה תיבת אוצר!' }), []);
   return (
     <main class="screen">
       <Scene species={species} />

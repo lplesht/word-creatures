@@ -9,7 +9,8 @@
     "test": "vitest run tests/engine.test.ts",
     "test:rules": "firebase emulators:exec --only firestore --project demo-word-creatures \"vitest run tests/rules.test.ts\"",
     "validate": "node scripts/validate-words.mjs",
-    "art": "node scripts/fetch-art.mjs"
+    "art": "node scripts/fetch-art.mjs",
+    "voice": "node scripts/add-voice.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",

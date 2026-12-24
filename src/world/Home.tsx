@@ -14,7 +14,7 @@ import { Scene } from './Scene';
 export function EggChoice({ onPick }: { onPick(s: Species): void }) {
   const [chosen, setChosen] = useState<Species | null>(null);
   const grid = useRef<HTMLDivElement>(null);
-  useEffect(() => say({ he: 'מי מחכה לך בביצה? לחצי על ביצה!' }), []);
+  useEffect(() => say({ he: 'מי מחכה לך בביצה? בחרי ביצה!' }), []);
   return (
     <main class="screen eggChoice">
       <Scene key={chosen ?? 'moss'} species={chosen ?? 'moss'} />
@@ -123,7 +123,7 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
         <button class="big boss" onClick={onBoss}><Monster size={58} /> מפלצת הבלבולים כאן!</button>
       ) : (
         !boss.beaten && (
-          <button class="bossSoon" onClick={() => { sfx.tap(); say({ he: boss.roundsLeft === 1 ? 'עוד משחק אחד והמפלצת מגיעה!' : `עוד ${boss.roundsLeft === 2 ? 'שני' : 'שלושה'} משחקים והמפלצת מגיעה!` }); }}>
+          <button class="bossSoon" onClick={() => { sfx.tap(); say({ he: boss.roundsLeft === 1 ? 'עוד משחק אחד והמפלצת מגיעה!' : boss.roundsLeft === 2 ? 'עוד שני משחקים והמפלצת מגיעה!' : 'עוד שלושה משחקים והמפלצת מגיעה!' }); }}>
             <Monster size={40} />
             {Array.from({ length: BOSS_AFTER_ROUNDS }, (_, i) => <i key={i} class={i < BOSS_AFTER_ROUNDS - boss.roundsLeft ? 'on' : ''} />)}
             <span>עד המפלצת</span>

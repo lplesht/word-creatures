@@ -9,12 +9,12 @@ export type ChoiceTurn = Extract<Turn, { options: string[] }>;
 
 export const PROMPTS: Record<ChoiceTurn['kind'], string> = {
   hearPick: 'מה שמעת? פוצצי את הבועה!',
-  feed: 'אני רעב! הביאי לי',
+  feed: 'אני רעב! תביאי לי',
   catch: 'תפסי את מה ששמעת!',
   shadow: 'מצאי את הצל הנכון!',
   yesNo: 'זה נכון? כן או לא?',
-  picToWord: 'איך קוראים לזה באנגלית? לחצי כדי לשמוע ובחרי',
-  heToEn: 'איך אומרים את זה באנגלית? לחצי כדי לשמוע ובחרי',
+  picToWord: 'איך קוראים לזה באנגלית? לחצי, הקשיבי ובחרי!',
+  heToEn: 'איך אומרים את זה באנגלית? לחצי, הקשיבי ובחרי!',
   enToHe: 'מה זה בעברית?',
   firstLetter: 'באיזו אות זה מתחיל?',
   letterCase: 'מצאי את האות הקטנה',

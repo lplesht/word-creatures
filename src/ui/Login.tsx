@@ -39,7 +39,7 @@ export function Login({ onLogin }: { onLogin(p: Profile): void }) {
     });
     if (next === 'name') input.current?.focus();
     if (next === 'name') say({ he: 'איך קוראים לך?' });
-    if (next === 'code') say({ he: `שלום ${chosen}! מה הקוד הסודי?` });
+    if (next === 'code') say({ he: 'שלום! מה הקוד הסודי?' });
   };
 
   // Where the browser allows it. iOS only opens the keyboard after a tap, hence the tap handler below.

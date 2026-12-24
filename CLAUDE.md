@@ -7,5 +7,6 @@ Hebrew (RTL) English-learning PWA for young children. Preact + Vite, Firebase, G
 - `VITE_DEMO=1` (or an empty `src/firebase-config.json`) builds demo mode (local storage only); use it for `scripts/e2e.cjs`.
 - No punishment in the game: no lives, timers or lost progress.
 - Pictures: words in `public/art/<id>.png`, treasures in `public/art/treasure/` (Fluent Emoji 3D, MIT, `npm run art`). Creatures and scenery are original SVG in `src/world/`; never set `transform-box` on elements that also have an SVG `transform` attribute.
+- Spoken Hebrew is recorded: `src/data/voice.json` maps text with niqqud to an mp3 (Speko, provider `soniox:tts-rt-v2`, voice `Nina`), found by its letters alone. A new or changed `say({ he })` needs a recording (`npm run voice`, tests check it); never put a child's name in one. Speak to one girl (feminine singular), in short everyday sentences. English is read by the phone.
 - Every action in the game gets a visible and audible reaction (`src/fx/`). Animate only transform and opacity where possible, for iPhone speed.
 - Coins are derived (finished turns plus memory bonuses, less what was bought), never stored. The shop catalogue is `src/engine/fashion.ts`; its drawings are original SVG in `src/world/Fashion.tsx`, in the creatures' shared 240x260 space. Never raise a price of an item that is already live: it would take coins away.

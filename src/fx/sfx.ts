@@ -2,6 +2,7 @@
 let ctx: AudioContext | undefined;
 /** All sounds go through a limiter, so they are loud on a phone speaker but never crackle. */
 let out: AudioNode;
+let voice: AudioNode;
 
 /** Must first run inside a tap, or iOS keeps the sound off. */
 export function unlockSfx() {
@@ -18,8 +19,17 @@ export function unlockSfx() {
     limiter.attack.value = 0.002;
     gain.connect(limiter).connect(ctx.destination);
     out = gain;
+    // The recorded voice is already loud, so it skips the boost.
+    voice = limiter;
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+
+/** Where recorded speech is played. Nothing before the first tap. */
+export function voiceOut() {
+  if (!ctx) return;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return { ctx, out: voice };
 }
 
 function note(freq: number, at = 0, len = 0.18, { type = 'triangle' as OscillatorType, vol = 0.16, to = freq } = {}) {

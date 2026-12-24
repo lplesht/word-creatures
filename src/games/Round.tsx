@@ -78,11 +78,11 @@ export function Round({ turns: initial, boss, species, stage, wearing, known, on
       const w = byId.get(turn.wordId)!;
       const first = !explained.current.has('intro');
       explained.current.add('intro');
-      say(...(first ? [{ he: 'מילה חדשה! הקשיבי וחזרי בקול' }] : []), { en: w.en }, { he: spoken(w) }, { en: w.en });
+      say(...(first ? [{ he: 'מילה חדשה! הקשיבי ותגידי אחריי!' }] : []), { en: w.en }, { he: spoken(w) }, { en: w.en });
       return;
     }
     if (turn.kind === 'memory') {
-      say({ he: 'מצאי את הזוגות' });
+      say({ he: 'בואי נמצא זוגות!' });
       return;
     }
     // Instructions are read aloud the first time each game shows up in a round.

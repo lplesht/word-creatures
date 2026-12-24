@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { PROMPTS } from '../src/games/Choice';
+import { DRESSING, SHELVES } from '../src/engine/fashion';
+import { letters } from '../src/ui/speech';
+import voice from '../src/data/voice.json';
 import { nameToEmail, passwordFor } from '../shared/family.mjs';
 import { addDays, summarize } from '../shared/stats.mjs';
 import { placeAnswer } from '../src/engine/distractors';
@@ -171,5 +175,26 @@ describe('weekly email', () => {
     const html = reportHtml([{ firstName: '<b>x', words: { dog: { box: 4 } }, sessions: [] }], WORDS, today);
     expect(html).toContain('&lt;b&gt;x');
     expect(html).toContain('<bdi>dog</bdi>');
+  });
+});
+
+describe('the recorded Hebrew voice', () => {
+  const recorded = new Set(Object.keys(voice).map(letters));
+
+  it('has every item and instruction', () => {
+    const texts = [...FASHION, ...TREASURES].map((x) => x.he).concat(Object.values(PROMPTS), Object.values(DRESSING), SHELVES.map(([, he]) => he));
+    expect(texts.filter((t) => !recorded.has(letters(t)))).toEqual([]);
+  });
+
+  it('has every sentence that is written inside a say()', () => {
+    const files = import.meta.glob<string>('../src/**/*.{ts,tsx}', { eager: true, query: '?raw', import: 'default' });
+    const lines = Object.values(files).join('\n').split('\n').filter((l) => /\bsay(After)?\(/.test(l));
+    const texts = lines.flatMap((l) => l.slice(l.search(/\bsay(After)?\(/)).match(/'[^']*[\u05d0-\u05ea][^']*'/g) ?? []);
+    expect(texts.length).toBeGreaterThan(20);
+    expect(texts.filter((t) => !recorded.has(letters(t)))).toEqual([]);
+  });
+
+  it('is written with niqqud', () => {
+    for (const text of Object.keys(voice)) expect(text).toMatch(/[\u05b0-\u05bc]/);
   });
 });

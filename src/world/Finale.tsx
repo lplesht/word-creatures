@@ -55,7 +55,7 @@ function Chest({ treasure, onNext }: { treasure: Treasure; onNext(): void }) {
   const [state, setState] = useState<'closed' | 'shaking' | 'open'>('closed');
   const box = useRef<HTMLButtonElement>(null);
   const timer = useRef(0);
-  useTimeline([[350, () => say({ he: 'תיבת אוצר! לחצי כדי לפתוח' })]], []);
+  useTimeline([[350, () => say({ he: 'תיבת אוצר! לחצי ונראה מה בפנים!' })]], []);
   useEffect(() => () => clearTimeout(timer.current), []);
   function open() {
     if (state !== 'closed') return;
@@ -65,7 +65,7 @@ function Chest({ treasure, onNext }: { treasure: Treasure; onNext(): void }) {
       setState('open');
       sfx.win();
       burst(box.current, { count: 80, power: 17 });
-      say({ he: `הנה ${treasure.he}!` });
+      say({ he: 'קיבלת אוצר חדש!' }, { he: treasure.he });
     }, 950);
   }
   return (
@@ -102,7 +102,7 @@ function Summary({ boss, stars: turns, bonus, stickers, species, to, wearing, gr
   const pace = Math.min(90, 1500 / stars);
   const [count, setCount] = useState(0);
   const [full, setFull] = useState(growth[0]);
-  const steps: [number, () => void][] = [[200, () => { party(); sfx.win(); }], [500, () => say({ he: boss ? 'ניצחנו! המפלצת רוצה להיות חברה שלנו' : 'כל הכבוד! איזה משחק נהדר' })]];
+  const steps: [number, () => void][] = [[200, () => { party(); sfx.win(); }], [500, () => say({ he: boss ? 'ניצחנו! המפלצת רוצה להיות חברה שלנו' : 'כל הכבוד! היית נהדרת!' })]];
   steps.push([1000, () => setFull(growth[1])]);
   for (let i = 1; i <= stars; i++) steps.push([400 + i * pace, () => { setCount(i); sfx.tap(); }]);
   stickers.forEach((_, i) => steps.push([700 + stars * pace + i * 260, () => sfx.star()]));

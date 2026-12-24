@@ -49,7 +49,7 @@ export function App() {
     if (p.role !== 'child') return;
     const loaded = await store.load(p.uid);
     update(loaded);
-    if (loaded.world.species) say({ he: `שלום ${p.firstName}! בואי נשחק!` });
+    if (loaded.world.species) say({ he: 'שלום! בואי נשחק!' });
   }
 
   // One listener for the whole app: any tap unlocks sound, and every button answers with a click.
