@@ -19,12 +19,12 @@ The parent gives 5 words, in Hebrew or English. Reply to them in Hebrew.
 4. Show a table (emoji, English, Hebrew) and wait for approval.
 5. Write `src/data/weeks/week-NN.json` with the next number, in the format of `week-01.json`.
 6. Download each word's picture: `npm run art -- <id> "<Fluent Emoji name>"`, for example `npm run art -- dog "Dog face"`. The names are the folders in https://github.com/microsoft/fluentui-emoji/tree/main/assets. Look at every picture: it must clearly show this word and not resemble another word's picture. If there is none, suggest another word.
-7. Record the words yourself, in Hebrew and in English, without asking the parent about pronunciation:
-   - With the Speko tools, synthesize the five words in one call, each ending with a full stop and separated by blank lines (language `he`, voice `Nina`, provider `soniox:tts-rt-v2`; under a cent). Use the plain spelling `he`, because niqqud makes this voice misread words; use niqqud only for a word that has `heSay`.
-   - Transcribe the result (language `he`) and compare. If a word is wrong or two words run together, record it again, once plain and once with niqqud, and keep the right one.
-   - `npm run voice -- <file.wav> "<word 1>" ... "<word 5>"` cuts and adds them. A single word lasts about 0.5 to 0.9 seconds; one that is clearly longer was probably misread (תפוח as "tapucha" lasted 1.1), so record it again.
-   - For a Hebrew word with פ or כ after its first letter, the script prints whether the sound is hard (p, k) or soft (f, kh). Check it against the correct Hebrew: ספר is soft (sefer), ציפור is hard (tsipor). A transcription does not catch this. If it is wrong, set `heSay` with niqqud and record again. The check hears any silence, so another hard letter in the word (ת, ט, ק) can also cause "HARD".
-   - English: one more call with the same voice (language `en-US`): `The word is: dog.` for each word, separated by blank lines. Transcribe it, then `npm run voice -- <file.wav> dog cat ...` keeps only the words.
-   - Without Speko, skip this and tell the parent that the words wait for a recording (`npm test` fails on a word without one).
+7. Make the speech yourself, in Hebrew and in English. Never ask the parent to listen or about pronunciation:
+   - With the Speko tools, synthesize the five Hebrew words in one call and the five English words in another: each word ends with a full stop, with blank lines between them, voice `Sulafat`, provider `google-tts:gemini-3.8-flash-tts` (about a cent in all). Hebrew: language `he`, plain spelling, or `heSay` where there is one, instructions "Read each Hebrew word on its own, slowly and clearly, warm and cheerful, to a 7-year-old child. Native Israeli accent. Pause one second between words." English: language `en-US`, the same instructions with "American accent".
+   - Transcribe both and compare every word.
+   - `npm run voice -- <file.wav> "<word 1>" ... "<word 5>"` cuts and adds them. If it prints "ODD LENGTH", the cut or the reading is wrong.
+   - For a Hebrew word with פ or כ after its first letter, it prints whether the sound is hard (p, k) or soft (f, kh). Check it against the correct Hebrew: ספר is soft (sefer), ציפור is hard (tsipor). A transcription does not catch this. The check hears any silence, so another hard letter in the word (ת, ט, ק) can also cause "HARD".
+   - If anything is wrong, set `heSay` with full niqqud and record that word again.
+   - Without Speko, tell the parent that the words wait for a recording (`npm test` fails on a word without one).
 8. Run `npm ci` if needed, then `npm run validate && npm test && npm run build`.
 9. Commit only the new week file, its pictures and `src/data/voice.json`. Pushing to `main` publishes the words to the children's phones, so ask before pushing.

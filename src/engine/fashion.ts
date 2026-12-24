@@ -35,7 +35,7 @@ export const FASHION: Fashion[] = [
 
 /** What is said while each kind of thing is put on. */
 export const DRESSING: Record<FashionSlot, string> = {
-  outfit: 'מתלבשים!', back: 'פורשים ועפים!', shoes: 'נועלים נעליים!', neck: 'עונדים שרשרת!', bag: 'לוקחים תיק!', head: 'שמים על הראש!',
+  outfit: 'מתלבשים!', back: 'פורשים כנפיים!', shoes: 'נועלים נעליים!', neck: 'עונדים שרשרת!', bag: 'לוקחים תיק!', head: 'שמים על הראש!',
   nails: 'מורחים לק!', cheeks: 'מתאפרים!', eyes: 'מתאפרים!', lips: 'מורחים גלוס!', stickers: 'מקשטים את הפנים!',
 };
 
