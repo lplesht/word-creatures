@@ -15,14 +15,14 @@ export default defineConfig({
         dir: 'rtl',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#6c4ce0',
-        background_color: '#fdf6ff',
+        theme_color: '#ff8a4c',
+        background_color: '#fff3d9',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], maximumFileSizeToCacheInBytes: 3_000_000 },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,woff2,svg,webmanifest}'], maximumFileSizeToCacheInBytes: 3_000_000 },
     }),
   ],
 });

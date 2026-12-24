@@ -2,23 +2,29 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { localDate } from '../shared/stats.mjs';
 import { buildBossRound, buildRound, type Turn } from './engine/round';
 import { answer, introduce } from './engine/srs';
+import { toggleTreasure, treasureOrder } from './engine/treasure';
 import { creatureStage, weekStart } from './engine/world';
+import { sfx, unlockSfx } from './fx/sfx';
 import { Round, type Tally } from './games/Round';
 import { Dashboard } from './parent/Dashboard';
 import { store } from './store';
 import type { Profile, Progress } from './store/types';
 import { Login } from './ui/Login';
-import { say } from './ui/speech';
+import { unlockSpeech } from './ui/speech';
 import { WORDS } from './words';
 import { Album, hasSticker } from './world/Album';
-import { Creature } from './world/Creature';
+import { Finale, type Prize } from './world/Finale';
 import { EggChoice, Home } from './world/Home';
+import { Treasures } from './world/Treasures';
 
 type View =
   | { name: 'home' }
   | { name: 'album' }
   | { name: 'round'; turns: Turn[]; boss: boolean; id: string; start: number }
-  | { name: 'end'; boss: boolean; grew: boolean; stickers: string[] };
+  | { name: 'treasures' }
+  | ({ name: 'end' } & Prize);
+
+const Loading = () => <main class="screen loading"><i /><i /><i /></main>;
 
 export function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -40,6 +46,17 @@ export function App() {
     if (p.role === 'child') update(await store.load(p.uid));
   }
 
+  // One listener for the whole app: any tap unlocks sound, and every button answers with a click.
+  useEffect(() => {
+    const onTap = (e: Event) => {
+      unlockSfx();
+      unlockSpeech();
+      if ((e.target as Element).closest('.big, .icon, .chunk, .tile, .keypad button')) sfx.tap();
+    };
+    document.addEventListener('click', onTap, true);
+    return () => document.removeEventListener('click', onTap, true);
+  }, []);
+
   useEffect(() => {
     store
       .resume()
@@ -55,10 +72,10 @@ export function App() {
     data.current = null;
   }
 
-  if (starting) return <main class="screen">⏳</main>;
+  if (starting) return <Loading />;
   if (!profile) return <Login onLogin={enter} />;
   if (profile.role === 'parent') return <Dashboard onExit={leave} />;
-  if (!progress) return <main class="screen">⏳</main>;
+  if (!progress) return <Loading />;
 
   const uid = profile.uid;
   const stageOf = (p: Progress) => creatureStage(p.words, p.sessions.filter((s) => s.done).length);
@@ -95,16 +112,16 @@ export function App() {
     const session = { id: v.id, start: v.start, date: localDate(new Date(v.start)), boss: v.boss, ...tally };
     const next = { ...p, sessions: [...p.sessions.filter((s) => s.id !== v.id), session] };
     store.saveSession(uid, session);
-    if (tally.done && v.boss) {
-      next.world = { ...p.world, lastBossWeek: weekStart() };
-      store.saveWorld(uid, next.world);
-    }
+    if (!tally.done) return update(next);
+    const rounds = next.sessions.filter((s) => s.done).length;
+    const treasure = treasureOrder(uid)[rounds - 1];
+    next.world = { ...p.world };
+    if (v.boss) next.world.lastBossWeek = weekStart();
+    if (treasure) next.world.wearing = toggleTreasure((p.world.wearing ?? []).filter((id) => id !== treasure.id), treasure.id);
+    store.saveWorld(uid, next.world);
     update(next);
-    if (!tally.done) return;
-    const grew = stageOf(next) > before.current.stage;
     const stickers = stickersOf(next).filter((id) => !before.current.stickers.has(id));
-    setView({ name: 'end', boss: v.boss, grew, stickers });
-    say({ he: v.boss ? 'ניצחת את מפלצת הבלבולים!' : grew ? 'וואו! החבר שלך גדל!' : 'כל הכבוד! שיחקת נהדר' });
+    setView({ name: 'end', boss: v.boss, from: before.current.stage, to: stageOf(next), stickers, stars: tally.turns, treasure });
   }
 
   if (view.name === 'round') {
@@ -115,6 +132,7 @@ export function App() {
         boss={view.boss}
         species={progress.world.species}
         stage={stageOf(progress)}
+        wearing={progress.world.wearing}
         onIntro={(id) => !data.current!.words[id] && saveWord(id, introduce(localDate()))}
         onAnswer={(id, ok) => saveWord(id, answer(data.current!.words[id] ?? introduce(localDate()), ok, localDate()))}
         onProgress={(t) => progressed(view, t)}
@@ -122,23 +140,26 @@ export function App() {
       />
     );
   }
-  if (view.name === 'album') return <Album stats={progress.words} onBack={() => setView({ name: 'home' })} />;
-  if (view.name === 'end') {
+  const species = progress.world.species;
+  const home = () => setView({ name: 'home' });
+  if (view.name === 'album') return <Album stats={progress.words} species={species} onBack={home} />;
+  if (view.name === 'treasures') {
     return (
-      <main class="screen end">
-        <div class="confetti" aria-hidden="true">🎉 ⭐ 🎈 ✨ 🎊</div>
-        <h2>{view.boss ? 'המפלצת הפכה לחברה! 💜' : view.grew ? 'החבר שלך גדל!' : 'כל הכבוד!'}</h2>
-        <Creature species={progress.world.species} stage={stageOf(progress)} size={230} />
-        {view.stickers.length > 0 && (
-          <>
-            <p>מדבקות חדשות:</p>
-            <p class="newStickers">{view.stickers.map((id) => WORDS.find((w) => w.id === id)!.emoji).join(' ')}</p>
-          </>
-        )}
-        <button class="big go" onClick={() => setView({ name: 'home' })}>חזרה הביתה</button>
-      </main>
+      <Treasures
+        owned={treasureOrder(uid).slice(0, progress.sessions.filter((s) => s.done).length)}
+        wearing={progress.world.wearing ?? []}
+        species={species}
+        stage={stageOf(progress)}
+        onToggle={(id) => {
+          const world = { ...data.current!.world, wearing: toggleTreasure(data.current!.world.wearing ?? [], id) };
+          store.saveWorld(uid, world);
+          update({ ...data.current!, world });
+        }}
+        onBack={home}
+      />
     );
   }
+  if (view.name === 'end') return <Finale {...view} species={species} wearing={progress.world.wearing} onHome={home} onAgain={() => start(false)} />;
   return (
     <Home
       profile={profile}
@@ -146,6 +167,7 @@ export function App() {
       onPlay={() => start(false)}
       onBoss={() => start(true)}
       onAlbum={() => setView({ name: 'album' })}
+      onTreasures={() => setView({ name: 'treasures' })}
       onSwitch={leave}
     />
   );

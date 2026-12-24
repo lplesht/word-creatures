@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { summarize } from '../../shared/stats.mjs';
 import { store } from '../store';
 import type { Profile, Progress } from '../store/types';
+import { Pic } from '../ui/Pic';
 import { byId } from '../words';
 
 function List({ title, ids }: { title: string; ids: string[] }) {
@@ -11,7 +12,7 @@ function List({ title, ids }: { title: string; ids: string[] }) {
       <ul class="wordList">
         {ids.map((id) => {
           const w = byId.get(id);
-          return w && <li key={id}>{w.emoji} <bdi>{w.en}</bdi> · {w.he}</li>;
+          return w && <li key={id}><Pic name={w.id} /> <bdi>{w.en}</bdi> · {w.he}</li>;
         })}
       </ul>
     </details>
@@ -32,7 +33,7 @@ export function Dashboard({ onExit }: { onExit(): void }) {
   return (
     <main class="screen parent">
       <header>
-        <button class="icon" aria-label="יציאה" onClick={onExit}>➜</button>
+        <button class="icon" aria-label="יציאה" onClick={onExit}><b class="arrow" /></button>
         <h2>לוח הורים</h2>
       </header>
       {error && <p class="error">לא הצלחנו לטעון את הנתונים</p>}

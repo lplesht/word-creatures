@@ -8,9 +8,11 @@
     "preview": "vite preview",
     "test": "vitest run tests/engine.test.ts",
     "test:rules": "firebase emulators:exec --only firestore --project demo-word-creatures \"vitest run tests/rules.test.ts\"",
-    "validate": "node scripts/validate-words.mjs"
+    "validate": "node scripts/validate-words.mjs",
+    "art": "node scripts/fetch-art.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
     "firebase": "^13.5.1",
     "preact": "^11.3.0"
   },

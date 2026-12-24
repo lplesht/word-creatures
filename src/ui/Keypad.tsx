@@ -11,7 +11,7 @@ export function Keypad({ code, min, max, busy, onChange, onSubmit }: Props) {
   const press = (d: string) => code.length < max && onChange(code + d);
   return (
     <div class="keypad" dir="ltr">
-      <div class="dots" aria-label="קוד">{'●'.repeat(code.length) + '○'.repeat(Math.max(0, min - code.length))}</div>
+      <div class="dots" aria-label="קוד">{Array.from({ length: Math.max(min, code.length) }, (_, i) => <i key={i} class={i < code.length ? 'on' : ''} />)}</div>
       {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
         <button key={d} onClick={() => press(d)}>{d}</button>
       ))}

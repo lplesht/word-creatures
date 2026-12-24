@@ -4,6 +4,8 @@ import { addDays, summarize } from '../shared/stats.mjs';
 import { placeAnswer } from '../src/engine/distractors';
 import { buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from '../src/engine/round';
 import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
+import { inSlot, toggleTreasure, TREASURES, treasureOrder } from '../src/engine/treasure';
+import { creatureStage, growth } from '../src/engine/world';
 import { WORDS } from '../src/words';
 
 const today = '2026-01-04';
@@ -68,6 +70,29 @@ describe('rounds', () => {
     for (let i = 0; i < 2000; i++) placeAnswer('a', ['b', 'c'], history, rng);
     expect(history.join('')).not.toMatch(/000|111|222/);
     expect(new Set(history).size).toBe(3);
+  });
+});
+
+describe('rewards', () => {
+  it('gives every treasure once, something to wear first, in a fixed order per child', () => {
+    const order = treasureOrder('u-1');
+    expect(new Set(order.map((t) => t.id)).size).toBe(TREASURES.length);
+    expect(order[0].slot).toBe('head');
+    expect(treasureOrder('u-1')).toEqual(order);
+    expect(treasureOrder('u-2')).not.toEqual(order);
+  });
+  it('shows one treasure per place', () => {
+    const on = toggleTreasure(['hat', 'tent'], 'crown');
+    expect(on).toEqual(['tent', 'crown']);
+    expect(inSlot(on, 'head')).toBe('crown');
+    expect(toggleTreasure(on, 'crown')).toEqual(['tent']);
+  });
+  it('fills the growth meter exactly when the creature grows', () => {
+    const stats = (peaks: number[]) => Object.fromEntries(peaks.map((peak, i) => [`w${i}`, { ...introduce(today), box: peak, peak }]));
+    expect(growth(stats([4, 4, 4, 3]))).toBeCloseTo(15 / 16);
+    expect(creatureStage(stats([4, 4, 4, 3]), 1)).toBe(1);
+    expect(creatureStage(stats([4, 4, 4, 4]), 1)).toBe(2);
+    expect(growth(stats([4, 4, 4, 4]))).toBeCloseTo(4 / 12);
   });
 });
 

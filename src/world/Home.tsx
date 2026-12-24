@@ -1,21 +1,56 @@
-import { bossState, creatureStage, SPECIES, STAGE_WORDS, type Species } from '../engine/world';
-import { isMastered } from '../engine/srs';
+import { useRef, useState } from 'preact/hooks';
+import { inSlot } from '../engine/treasure';
+import { BOSS_AFTER_ROUNDS, bossState, creatureStage, growth, SPECIES, type Species } from '../engine/world';
+import { burst, hearts } from '../fx/fx';
+import { sfx } from '../fx/sfx';
 import type { Profile, Progress } from '../store/types';
-import { say, unlockSpeech } from '../ui/speech';
-import { Creature, Monster } from './Creature';
+import { artUrl, Pic } from '../ui/Pic';
+import { say } from '../ui/speech';
+import { WORDS, type Word } from '../words';
+import { Creature, Monster, type Mood } from './Creature';
+import { Scene } from './Scene';
 
 export function EggChoice({ onPick }: { onPick(s: Species): void }) {
+  const [chosen, setChosen] = useState<Species | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
   return (
-    <main class="screen">
-      <h2>בחרי ביצה. מי יבקע ממנה?</h2>
-      <div class="eggs">
-        {SPECIES.map((s) => (
-          <button key={s} class="card" data-egg={s} onClick={() => { unlockSpeech(); say({ he: 'איזה כיף! נשחק ונבקיע את הביצה' }); onPick(s); }}>
-            <Creature species={s} stage={0} size={110} />
+    <main class="screen eggChoice">
+      <Scene key={chosen ?? 'moss'} species={chosen ?? 'moss'} />
+      <h1 class="title">מי מחכה לך בביצה?</h1>
+      <div class="eggs" ref={grid}>
+        {SPECIES.map((s, i) => (
+          <button
+            key={s}
+            class={`eggSpot ${chosen === s ? 'chosen' : ''}`}
+            style={{ '--i': i }}
+            data-egg={s}
+            aria-label={`ביצה ${i + 1}`}
+            onClick={(e) => { sfx.giggle(); hearts(e.currentTarget); setChosen(s); }}
+          >
+            <Creature species={s} stage={0} size={104} />
           </button>
         ))}
       </div>
+      <button
+        class="big go"
+        disabled={!chosen}
+        onClick={() => { sfx.win(); burst(grid.current, { count: 60, power: 15 }); say({ he: 'איזה כיף! נשחק ונבקיע את הביצה' }); setTimeout(() => onPick(chosen!), 500); }}
+      >
+        {chosen ? 'זאת הביצה שלי!' : 'לחצי על ביצה'}
+      </button>
     </main>
+  );
+}
+
+/** The treasures that stand around the creature. */
+export function Decor({ wearing }: { wearing?: string[] }) {
+  return (
+    <>
+      {(['sky', 'left', 'right'] as const).map((slot) => {
+        const id = inSlot(wearing, slot);
+        return id && <img key={slot} class={`decor ${slot}`} src={artUrl(`treasure/${id}`)} alt="" draggable={false} />;
+      })}
+    </>
   );
 }
 
@@ -25,29 +60,73 @@ interface Props {
   onPlay(): void;
   onBoss(): void;
   onAlbum(): void;
+  onTreasures(): void;
   onSwitch(): void;
 }
 
-export function Home({ profile, progress, onPlay, onBoss, onAlbum, onSwitch }: Props) {
+export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, onSwitch }: Props) {
   const rounds = progress.sessions.filter((s) => s.done).length;
   const stage = creatureStage(progress.words, rounds);
-  const mastered = Object.values(progress.words).filter(isMastered).length;
-  const goal = STAGE_WORDS.find((n) => n > mastered);
+  const stars = progress.sessions.reduce((n, s) => n + s.turns, 0);
   const boss = bossState(progress.sessions, progress.world.lastBossWeek);
+  const species = progress.world.species!;
+  const known = WORDS.filter((w) => progress.words[w.id]);
+  const [mood, setMood] = useState<Mood>('idle');
+  const [word, setWord] = useState<Word | null>(null);
+  const calm = useRef(0);
+
+  /** Every tap on the creature is a little English lesson. */
+  function pet(e: { currentTarget: Element }) {
+    hearts(e.currentTarget);
+    sfx.giggle();
+    setMood('happy');
+    const others = known.filter((w) => w !== word);
+    const next = others[Math.floor(Math.random() * others.length)] ?? null;
+    if (next) {
+      setWord(next);
+      say({ en: next.en });
+    }
+    clearTimeout(calm.current);
+    calm.current = window.setTimeout(() => { setMood('idle'); setWord(null); }, 2200);
+  }
+
   return (
     <main class="screen home">
-      <h2>היי {profile.firstName}! 👋</h2>
-      <Creature species={progress.world.species!} stage={stage} size={230} />
-      <p class="growth">
-        {stage === 0 ? 'משחק אחד והביצה תבקע!' : goal ? <>עוד <b dir="ltr">{goal - mastered}</b> מילים והחבר שלך יגדל ✨</> : 'החבר שלך גדל לגמרי! 👑'}
-      </p>
-      <button class="big go" onClick={() => { unlockSpeech(); onPlay(); }}>🎈 משחקים!</button>
-      {boss.ready && (
-        <button class="big boss" onClick={() => { unlockSpeech(); onBoss(); }}>
-          <Monster size={48} /> מפלצת הבלבולים הגיעה!
+      <Scene species={species} />
+      <header>
+        <div class="pill name">{profile.firstName}</div>
+        <div class="pill stars"><Pic name="ui/star" /> <b dir="ltr">{stars}</b></div>
+      </header>
+
+      <div class="stage">
+        <Decor wearing={progress.world.wearing} />
+        {word && <div key={word.id} class="says"><Pic name={word.id} /><span class="en" dir="ltr">{word.en}</span></div>}
+        <button class="creatureTap" aria-label="ללטף" onClick={pet}>
+          <Creature species={species} stage={stage} size={262} mood={mood} wearing={progress.world.wearing} />
         </button>
+      </div>
+
+      <div class="growthBox">
+        <span>{stage === 0 ? 'משחק אחד והביצה בוקעת!' : stage < 4 ? 'עוד מילים וגדלים!' : 'גדלנו עד הסוף!'}</span>
+        <div class="meter"><i style={{ '--full': stage === 0 ? 0.08 : Math.max(0.05, growth(progress.words)) }} /></div>
+      </div>
+
+      <button class="big go play" onClick={onPlay}>משחקים!</button>
+      {boss.ready ? (
+        <button class="big boss" onClick={onBoss}><Monster size={58} /> מפלצת הבלבולים כאן!</button>
+      ) : (
+        !boss.beaten && (
+          <div class="bossSoon">
+            <Monster size={40} />
+            {Array.from({ length: BOSS_AFTER_ROUNDS }, (_, i) => <i key={i} class={i < BOSS_AFTER_ROUNDS - boss.roundsLeft ? 'on' : ''} />)}
+            <span>עד המפלצת</span>
+          </div>
+        )
       )}
-      <button class="big" onClick={onAlbum}>📒 המדבקות שלי</button>
+      <nav>
+        <button class="chunk" onClick={onAlbum}><Pic name="ui/album" />מדבקות</button>
+        <button class="chunk" onClick={onTreasures}><Pic name="ui/gift" />אוצרות</button>
+      </nav>
       <button class="link" onClick={onSwitch}>החלפת שחקנית</button>
     </main>
   );

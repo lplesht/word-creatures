@@ -1,26 +1,39 @@
 import type { WordStat } from '../engine/srs';
-import { say, unlockSpeech } from '../ui/speech';
+import type { Species } from '../engine/world';
+import { burst } from '../fx/fx';
+import { sfx } from '../fx/sfx';
+import { Pic } from '../ui/Pic';
+import { say } from '../ui/speech';
 import { WORDS } from '../words';
+import { Scene } from './Scene';
 
 /** A sticker is earned once a word reaches box 2, and sparkles once it is mastered. */
 export const hasSticker = (s?: WordStat) => !!s && s.peak >= 2;
 
-export function Album({ stats, onBack }: { stats: Record<string, WordStat>; onBack(): void }) {
+export function Album({ stats, species, onBack }: { stats: Record<string, WordStat>; species: Species; onBack(): void }) {
+  const count = WORDS.filter((w) => hasSticker(stats[w.id])).length;
   return (
     <main class="screen">
+      <Scene species={species} />
       <header>
-        <button class="icon" aria-label="חזרה" onClick={onBack}>➜</button>
-        <h2>אלבום המדבקות</h2>
+        <button class="icon" aria-label="חזרה" onClick={onBack}><b class="arrow" /></button>
+        <h1 class="title small">המדבקות שלי</h1>
+        <div class="pill"><b dir="ltr">{count}/{WORDS.length}</b></div>
       </header>
-      <div class="album">
-        {WORDS.map((w) =>
+      <div class="book album">
+        {WORDS.map((w, i) =>
           hasSticker(stats[w.id]) ? (
-            <button key={w.id} class={`sticker${stats[w.id].peak >= 4 ? ' shiny' : ''}`} onClick={() => { unlockSpeech(); say({ en: w.en }, { he: w.he }); }}>
-              <span class="emoji">{w.emoji}</span>
+            <button
+              key={w.id}
+              class={`sticker${stats[w.id].peak >= 4 ? ' shiny' : ''}`}
+              style={{ '--i': i, '--tilt': `${((i * 7) % 9) - 4}deg` }}
+              onClick={(e) => { sfx.star(); burst(e.currentTarget, { count: 16, power: 8, shapes: ['star'] }); say({ en: w.en }, { he: w.he }); }}
+            >
+              <Pic name={w.id} />
               <span class="en small" dir="ltr">{w.en}</span>
             </button>
           ) : (
-            <div key={w.id} class="sticker missing">❔</div>
+            <div key={w.id} class="sticker missing" style={{ '--i': i }}><Pic name={w.id} /></div>
           ),
         )}
       </div>

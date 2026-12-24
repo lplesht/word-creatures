@@ -1,18 +1,25 @@
+import { useRef, useState } from 'preact/hooks';
+import { burst } from '../fx/fx';
+import { Pic } from '../ui/Pic';
 import { say } from '../ui/speech';
 import { byId } from '../words';
 
-export function Intro({ wordId, onDone }: { wordId: string; onDone(): void }) {
+export function Intro({ wordId, onDone }: { wordId: string; onDone(from: Element | null): void }) {
   const word = byId.get(wordId)!;
+  const card = useRef<HTMLButtonElement>(null);
+  const [bounce, setBounce] = useState(0);
+  const [done, setDone] = useState(false);
   return (
     <div class="turn">
-      <p class="prompt">מילה חדשה! הקשיבי וחזרי בקול</p>
-      <button class="introCard" onClick={() => say({ en: word.en }, { he: word.he })}>
-        <span class="hero">{word.emoji}</span>
-        <span class="en" dir="ltr">{word.en}</span>
+      <button ref={card} class={`introCard ${done ? 'leave' : ''}`} onClick={() => { setBounce(bounce + 1); say({ en: word.en }, { he: word.he }); }}>
+        <div class="rays" />
+        <span class="ribbon">מילה חדשה</span>
+        <span key={bounce} class="jelly"><Pic name={word.id} class="huge" /></span>
+        <span class="en" dir="ltr">{[...word.en].map((ch, i) => <i key={`${bounce}${i}`} style={{ '--i': i }}>{ch === ' ' ? '\u00a0' : ch}</i>)}</span>
         <span class="hebrew">{word.he}</span>
-        <span class="mid">🔊</span>
+        <Pic name="ui/speaker" class="corner" />
       </button>
-      <button class="big go" onClick={onDone}>אמרתי! ➜</button>
+      <button class="big go" disabled={done} onClick={() => { setDone(true); burst(card.current, { count: 30 }); onDone(card.current); }}>אמרתי!</button>
     </div>
   );
 }

@@ -15,6 +15,8 @@ export interface Session {
 export interface World {
   species?: Species;
   lastBossWeek?: string;
+  /** Treasures on display, by id. */
+  wearing?: string[];
 }
 
 export interface Profile {

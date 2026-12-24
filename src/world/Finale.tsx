@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Treasure } from '../engine/treasure';
+import type { Species } from '../engine/world';
+import { burst, party } from '../fx/fx';
+import { sfx } from '../fx/sfx';
+import { Pic } from '../ui/Pic';
+import { say } from '../ui/speech';
+import { byId } from '../words';
+import { Creature, Monster } from './Creature';
+import { Scene } from './Scene';
+
+export interface Prize { boss: boolean; from: number; to: number; stickers: string[]; stars: number; treasure?: Treasure }
+interface Props extends Prize { species: Species; wearing?: string[]; onHome(): void; onAgain(): void }
+
+/** Runs a script of delayed steps, and drops what is left when the screen closes. */
+function useTimeline(steps: [ms: number, run: () => void][], deps: unknown[]) {
+  useEffect(() => {
+    const timers = steps.map(([ms, run]) => setTimeout(run, ms));
+    return () => timers.forEach(clearTimeout);
+  }, deps);
+}
+
+function Growing({ species, from, to, wearing, onNext }: { species: Species; from: number; to: number; wearing?: string[]; onNext(): void }) {
+  const [phase, setPhase] = useState<'before' | 'shake' | 'after'>('before');
+  const spot = useRef<HTMLDivElement>(null);
+  const hatching = from === 0;
+  useTimeline(
+    [
+      [300, () => say({ he: hatching ? 'משהו זז בביצה!' : 'משהו קורה!' })],
+      [1100, () => { setPhase('shake'); sfx.crack(); }],
+      [1700, () => { sfx.crack(); sfx.rise(); burst(spot.current, { count: 14, power: 7 }); }],
+      [3100, () => { setPhase('after'); sfx.win(); burst(spot.current, { count: 80, power: 18 }); party(); }],
+      [3400, () => say({ he: hatching ? 'מזל טוב! היצור שלך בקע!' : 'וואו! תראי איך גדלנו!' })],
+    ],
+    [],
+  );
+  return (
+    <>
+      <h1 class="title" key={phase}>{phase === 'after' ? (hatching ? 'נעים להכיר!' : 'גדלנו!') : hatching ? 'הביצה זזה...' : 'משהו קורה...'}</h1>
+      <div ref={spot} class={`growing ${phase}`}>
+        <div class="rays" />
+        {phase === 'after' ? (
+          <Creature key="new" species={species} stage={to} size={290} mood="happy" wearing={wearing} />
+        ) : (
+          <Creature key="old" species={species} stage={from} size={240} cracked={hatching && phase === 'shake'} />
+        )}
+        {phase === 'after' && <div class="flash" />}
+      </div>
+      <button class={`big go next ${phase === 'after' ? '' : 'hidden'}`} disabled={phase !== 'after'} onClick={onNext}>יש!</button>
+    </>
+  );
+}
+
+function Chest({ treasure, onNext }: { treasure: Treasure; onNext(): void }) {
+  const [state, setState] = useState<'closed' | 'shaking' | 'open'>('closed');
+  const box = useRef<HTMLButtonElement>(null);
+  const timer = useRef(0);
+  useTimeline([[350, () => say({ he: 'תיבת אוצר! לחצי לפתוח' })]], []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function open() {
+    if (state !== 'closed') return;
+    setState('shaking');
+    sfx.rise();
+    timer.current = window.setTimeout(() => {
+      setState('open');
+      sfx.win();
+      burst(box.current, { count: 80, power: 17 });
+      say({ he: `מצאת ${treasure.he}!` });
+    }, 950);
+  }
+  return (
+    <>
+      <h1 class="title" key={state}>{state === 'open' ? `${treasure.he}!` : 'תיבת אוצר!'}</h1>
+      <button ref={box} class={`chest ${state}`} aria-label="לפתוח את התיבה" onClick={open}>
+        <div class="rays" />
+        {state === 'open' && <Pic name={`treasure/${treasure.id}`} class="prize" />}
+        <svg viewBox="0 0 240 200" width="250" aria-hidden="true">
+          <defs>
+            <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a45" /><stop offset="1" stop-color="#8c4a20" /></linearGradient>
+            <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98a" /><stop offset="1" stop-color="#f2a11f" /></linearGradient>
+          </defs>
+          <path d="M34 92h172v14H34z" fill="#3a1b14" />
+          <g class="lid">
+            <path d="M24 98V72c0-34 26-52 58-52h76c32 0 58 18 58 52v26z" fill="url(#wood)" />
+            <path d="M44 44q20-16 46-16h60" stroke="#fff" stroke-width="7" opacity=".3" fill="none" stroke-linecap="round" />
+            <path d="M52 98V32l22-10v76zM188 98V32l-22-10v76zM20 86h200v14H20z" fill="url(#gold)" />
+          </g>
+          <path d="M26 104h188v66q0 20-20 20H46q-20 0-20-20z" fill="url(#wood)" />
+          <path d="M30 128h180M30 154h180" stroke="#6f3817" stroke-width="3" opacity=".5" />
+          <path d="M52 104h22v86H52zM166 104h22v86h-22zM22 102h196v13H22z" fill="url(#gold)" />
+          <g class="lock"><rect x="100" y="92" width="40" height="44" rx="10" fill="url(#gold)" stroke="#c97b12" stroke-width="3" /><circle cx="120" cy="109" r="6" fill="#6f3817" /><path d="M117 110h6l3 15h-12z" fill="#6f3817" /></g>
+        </svg>
+      </button>
+      <button class={`big go next ${state === 'open' ? '' : 'hidden'}`} disabled={state !== 'open'} onClick={onNext}>זה שלי!</button>
+    </>
+  );
+}
+
+function Summary({ boss, stars, stickers, species, to, wearing, onHome, onAgain }: Props) {
+  const [count, setCount] = useState(0);
+  const steps: [number, () => void][] = [[200, () => { party(); sfx.win(); }], [500, () => say({ he: boss ? 'ניצחת! המפלצת רוצה להיות חברה שלך' : 'כל הכבוד! שיחקת נהדר' })]];
+  for (let i = 1; i <= stars; i++) steps.push([400 + i * 90, () => { setCount(i); sfx.tap(); }]);
+  stickers.forEach((_, i) => steps.push([700 + stars * 90 + i * 260, () => sfx.star()]));
+  useTimeline(steps, []);
+  return (
+    <>
+      <h1 class="title">{boss ? 'המפלצת הפכה לחברה!' : 'כל הכבוד!'}</h1>
+      <div class="podium">
+        <div class="rays" />
+        {boss && <Monster size={150} friend />}
+        <Creature species={species} stage={to} size={boss ? 170 : 220} mood="happy" wearing={wearing} />
+      </div>
+      <div class="pill big stars"><Pic name="ui/star" /> <b dir="ltr">{count}</b></div>
+      {stickers.length > 0 && (
+        <div class="book newStickers">
+          <p>מדבקות חדשות!</p>
+          <div>{stickers.map((id, i) => <span key={id} style={{ animationDelay: `${0.7 + stars * 0.09 + i * 0.26}s` }}><Pic name={id} /><b class="en small" dir="ltr">{byId.get(id)!.en}</b></span>)}</div>
+        </div>
+      )}
+      <button class="big go" onClick={onHome}>חזרה הביתה</button>
+      <button class="big again" onClick={onAgain}>עוד משחק!</button>
+    </>
+  );
+}
+
+export function Finale(props: Props) {
+  const steps = [props.to > props.from && 'grow', props.treasure && 'chest', 'summary'].filter(Boolean);
+  const [step, setStep] = useState(0);
+  const next = () => { sfx.tap(); setStep(step + 1); };
+  // The new treasure is a surprise until its chest is opened.
+  const before = props.wearing?.filter((id) => id !== props.treasure?.id);
+  return (
+    <main class="screen end">
+      <Scene species={props.species} />
+      {steps[step] === 'grow' ? (
+        <Growing species={props.species} from={props.from} to={props.to} wearing={before} onNext={next} />
+      ) : steps[step] === 'chest' ? (
+        <Chest treasure={props.treasure!} onNext={next} />
+      ) : (
+        <Summary {...props} />
+      )}
+    </main>
+  );
+}

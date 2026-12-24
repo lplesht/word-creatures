@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { makeChoice, type Turn } from '../engine/round';
-import { Creature, Monster } from '../world/Creature';
+import { Creature, Monster, type Mood } from '../world/Creature';
 import type { Species } from '../engine/world';
+import { artUrl, Pic } from '../ui/Pic';
 import { say } from '../ui/speech';
+import { burst, fly } from '../fx/fx';
+import { sfx } from '../fx/sfx';
+import { Scene } from '../world/Scene';
 import { byId, WORDS } from '../words';
 import { Choice, cue, PROMPTS } from './Choice';
 import { Intro } from './Intro';
@@ -23,22 +27,36 @@ interface Props {
   boss: boolean;
   species: Species;
   stage: number;
+  wearing?: string[];
   onAnswer(wordId: string, ok: boolean): void;
   onIntro(wordId: string): void;
   onProgress(tally: Tally): void;
   onExit(): void;
 }
 
-export function Round({ turns: initial, boss, species, stage, onAnswer, onIntro, onProgress, onExit }: Props) {
+const PRAISE = ['יש!', 'מעולה!', 'וואו!', 'אלופה!', 'מדהים!', 'בול!', 'איזה יופי!', 'כוכבת!'];
+
+export function Round({ turns: initial, boss, species, stage, wearing, onAnswer, onIntro, onProgress, onExit }: Props) {
   const [turns, setTurns] = useState(initial);
   const [index, setIndex] = useState(0);
+  const [mood, setMood] = useState<Mood>('idle');
+  const [streak, setStreak] = useState(0);
+  const [stars, setStars] = useState(0);
+  const [praise, setPraise] = useState('');
+  const [hit, setHit] = useState(false);
   const tally = useRef({ ms: 0, last: Date.now(), turns: 0, correct: 0 });
   const explained = useRef(new Set<string>());
   const retried = useRef(new Set<string>());
+  const buddy = useRef<HTMLDivElement>(null);
+  const monster = useRef<HTMLDivElement>(null);
+  const counter = useRef<HTMLDivElement>(null);
   const turn = turns[index];
   // A delayed "next" must not fire after the child has left the round.
   const alive = useRef(true);
   useEffect(() => () => void (alive.current = false), []);
+  // An added retry makes the round longer, but the bar never moves back.
+  const shown = useRef(0);
+  shown.current = Math.max(shown.current, index / turns.length);
 
   function tap() {
     const now = Date.now();
@@ -47,6 +65,9 @@ export function Round({ turns: initial, boss, species, stage, onAnswer, onIntro,
   }
 
   useEffect(() => {
+    setMood('idle');
+    setPraise('');
+    setHit(false);
     if (turn.kind === 'intro') {
       const w = byId.get(turn.wordId)!;
       say({ en: w.en }, { he: w.he }, { en: w.en });
@@ -72,6 +93,48 @@ export function Round({ turns: initial, boss, species, stage, onAnswer, onIntro,
     if (!done) setIndex(index + 1);
   }
 
+  /** Every finished turn earns a star, however many tries it took. */
+  function starFrom(el: Element | null) {
+    fly(artUrl('ui/star'), el, counter.current).then(() => {
+      if (!alive.current) return;
+      setStars((n) => n + 1);
+      sfx.star();
+      burst(counter.current, { count: 12, power: 6, shapes: ['star'], colors: ['#ffe14d', '#ffb627'] });
+    });
+  }
+
+  function right(card: Element | null, first: boolean) {
+    const run = first ? streak + 1 : 0;
+    setStreak(run);
+    setPraise(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
+    sfx.good(run);
+    burst(card, { count: 34 + Math.min(run, 6) * 9, power: 11 + Math.min(run, 6) });
+    starFrom(card);
+    if (boss) {
+      setMood('happy');
+      fly(artUrl('ui/star'), buddy.current, monster.current, { size: 70, ms: 520, spin: 720 }).then(() => {
+        if (!alive.current) return;
+        setHit(true);
+        sfx.hit();
+        burst(monster.current, { count: 30, power: 10, colors: ['#c98bff', '#ffe58a', '#ff8ad1'] });
+      });
+    } else if (turn.kind === 'feed') {
+      setMood('eat');
+      fly(artUrl(turn.wordId), card, buddy.current, { size: 90, ms: 600, spin: 0 }).then(() => {
+        if (!alive.current) return;
+        sfx.munch();
+        setTimeout(() => alive.current && setMood('happy'), 550);
+      });
+    } else setMood('happy');
+  }
+
+  function wrong() {
+    setStreak(0);
+    sfx.oops();
+    setMood('oops');
+    setTimeout(() => alive.current && setMood((m) => (m === 'oops' ? 'idle' : m)), 1400);
+  }
+
   function firstTry(ok: boolean) {
     if (turn.kind === 'intro' || turn.kind === 'memory') return;
     if (ok) tally.current.correct++;
@@ -86,26 +149,42 @@ export function Round({ turns: initial, boss, species, stage, onAnswer, onIntro,
     }
   }
 
+  /** For the turns that have no right or wrong: a star, a happy creature, and on to the next. */
+  function finish(from: Element | null) {
+    setMood('happy');
+    sfx.good(1);
+    starFrom(from);
+    setTimeout(next, 950);
+  }
+
+  const prompt = turn.kind === 'intro' ? 'הקשיבי וחזרי בקול!' : turn.kind === 'memory' ? 'מצאי זוגות: תמונה וקול' : PROMPTS[turn.kind];
   return (
-    <main class="screen round">
+    <main class={`screen round ${boss ? 'bossRound' : ''}`}>
+      <Scene species={species} />
       <header>
-        <button class="icon" aria-label="יציאה" onClick={onExit}>✕</button>
-        <div class="bar"><i style={{ width: `${(index / turns.length) * 100}%` }} /></div>
+        <button class="icon" aria-label="יציאה" onClick={onExit}><b class="cross" /></button>
+        <div class="meter"><i style={{ '--full': Math.max(0.04, shown.current) }} /></div>
+        <div class="pill stars" ref={counter}><Pic name="ui/star" /> <b key={stars} class="bump" dir="ltr">{stars}</b></div>
       </header>
-      {boss && (
-        <div class="bossArea" style={{ '--shrink': 1 - (index / turns.length) * 0.5 }}>
-          <Monster size={90} />
-          <Creature species={species} stage={stage} size={90} />
+      <div class="buddyRow">
+        <div class={`buddy ${turn.kind === 'feed' ? 'hungry' : ''}`} ref={buddy}>
+          <Creature species={species} stage={stage} size={118} mood={mood} wearing={wearing} />
         </div>
-      )}
-      {!boss && turn.kind === 'feed' && <div class="feeder"><Creature species={species} stage={stage} size={130} /></div>}
+        {boss && (
+          <div class={`foe ${hit ? 'hit' : ''}`} ref={monster} style={{ '--shrink': 1 - shown.current * 0.45 }}>
+            <Monster size={128} />
+          </div>
+        )}
+        <p key={index} class="prompt">{prompt}</p>
+      </div>
       {turn.kind === 'intro' ? (
-        <Intro key={index} wordId={turn.wordId} onDone={() => { onIntro(turn.wordId); next(); }} />
+        <Intro key={index} wordId={turn.wordId} onDone={(el) => { onIntro(turn.wordId); finish(el); }} />
       ) : turn.kind === 'memory' ? (
-        <Memory key={index} wordIds={turn.wordIds} onTap={tap} onDone={next} />
+        <Memory key={index} wordIds={turn.wordIds} onTap={tap} onPair={() => setMood('happy')} onDone={finish} />
       ) : (
-        <Choice key={index} turn={turn} onTap={tap} onFirstTry={firstTry} onSolved={next} />
+        <Choice key={index} turn={turn} onTap={tap} onFirstTry={firstTry} onRight={right} onWrong={wrong} onSolved={next} />
       )}
+      {praise && <div key={`${index}`} class="praise" aria-hidden="true">{praise}{streak > 1 && <small>{streak} ברצף!</small>}</div>}
     </main>
   );
 }

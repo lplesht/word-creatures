@@ -17,5 +17,6 @@ The parent gives 5 words, in Hebrew or English. Reply to them in Hebrew.
 3. If there are not exactly 5 words, or one already exists, ask before going on.
 4. Show a table (emoji, English, Hebrew) and wait for approval.
 5. Write `src/data/weeks/week-NN.json` with the next number, in the format of `week-01.json`.
-6. Run `npm ci` if needed, then `npm run validate && npm test && npm run build`.
-7. Commit only the new file. Pushing to `main` publishes the words to the children's phones, so ask before pushing.
+6. Download each word's picture: `npm run art -- <id> "<Fluent Emoji name>"`, for example `npm run art -- dog "Dog face"`. The names are the folders in https://github.com/microsoft/fluentui-emoji/tree/main/assets. Look at every picture: it must clearly show this word and not resemble another word's picture. If there is none, suggest another word.
+7. Run `npm ci` if needed, then `npm run validate && npm test && npm run build`.
+8. Commit only the new week file and its pictures. Pushing to `main` publishes the words to the children's phones, so ask before pushing.

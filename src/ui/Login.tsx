@@ -1,8 +1,11 @@
 import { flushSync } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CHILD_CODE_LENGTH, normalizeName, PARENT_CODE_LENGTH, PARENT_LOGIN } from '../../shared/family.mjs';
+import { SPECIES } from '../engine/world';
 import { store } from '../store';
 import type { Profile } from '../store/types';
+import { Creature } from '../world/Creature';
+import { Scene } from '../world/Scene';
 import { Keypad } from './Keypad';
 import { say, unlockSpeech } from './speech';
 
@@ -72,20 +75,28 @@ export function Login({ onLogin }: { onLogin(p: Profile): void }) {
         if (!(e.target as Element).closest('button, input')) input.current?.focus();
       }}
     >
-      <h1>חברים ומילים</h1>
+      <Scene species={mode === 'parent' ? 'owl' : 'moss'} />
+      <h1 class="title logo">חברים ומילים</h1>
+      {(mode === 'pick' || mode === 'name') && (
+        <div class="parade">
+          <Creature species="bubble" stage={2} size={104} />
+          <Creature species="fluff" stage={3} size={146} mood="happy" />
+          <Creature species="drake" stage={2} size={104} />
+        </div>
+      )}
       {store.demo && <p class="demo">מצב הדגמה: ההתקדמות נשמרת רק במכשיר הזה</p>}
       {mode === 'pick' && (
         <>
           <p class="prompt">מי משחקת?</p>
           <div class="tiles">
-            {names.map((n) => (
+            {names.map((n, i) => (
               <button key={n} class="tile" onClick={() => go('code', n)}>
-                <span class="mid">🌈</span>
+                <Creature species={SPECIES[(i * 3) % SPECIES.length]} stage={0} size={62} />
                 {n}
               </button>
             ))}
             <button class="tile" onClick={() => go('name')}>
-              <span class="mid">➕</span>
+              <b class="plus" />
               שם אחר
             </button>
           </div>
@@ -119,7 +130,7 @@ export function Login({ onLogin }: { onLogin(p: Profile): void }) {
         <button class="link" onClick={() => go(names.length ? 'pick' : 'name')}>חזרה</button>
       )}
       <footer>
-        <button class="link" onClick={() => say({ he: 'שלום! שומעים אותי?' }, { en: 'Hello! Apple, banana, cat.' })}>🔊 בדיקת קול</button>
+        <button class="link" onClick={() => say({ he: 'שלום! שומעים אותי?' }, { en: 'Hello! Apple, banana, cat.' })}>בדיקת קול</button>
         <button class="link" onClick={() => go('parent')}>להורים</button>
       </footer>
     </main>
