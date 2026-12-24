@@ -1,1 +1,8 @@
-{}
+{
+  "apiKey": "AIzaSyDWRymrkWWNoho3DITADoY_bmhi8YJdvyc",
+  "authDomain": "creatures-world.firebaseapp.com",
+  "projectId": "creatures-world",
+  "storageBucket": "creatures-world.firebasestorage.app",
+  "messagingSenderId": "784845788364",
+  "appId": "1:784845788364:web:df445915e7605a2f895e69"
+}

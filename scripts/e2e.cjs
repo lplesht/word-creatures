@@ -1,4 +1,4 @@
-// Plays the app in demo mode on an iPhone-sized screen. Run `npm run build && npm run preview` first.
+// Plays the app in demo mode on an iPhone-sized screen. Run `VITE_DEMO=1 npm run build && npm run preview` first.
 const { chromium, devices } = require('playwright');
 const { mkdirSync } = require('node:fs');
 
