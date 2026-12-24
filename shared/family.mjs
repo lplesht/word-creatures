@@ -1,5 +1,6 @@
 // Shared by the app and the GitHub Actions scripts.
-export const MIN_CODE_LENGTH = 6;
+export const CHILD_CODE_LENGTH = 4;
+export const PARENT_CODE_LENGTH = 6;
 export const MAX_NAME_BYTES = 30;
 
 export function normalizeName(name) {
@@ -16,3 +17,6 @@ export function nameToEmail(name) {
 
 /** The parent signs in with a code only; this is the fixed login name behind it. */
 export const PARENT_LOGIN = 'parent';
+
+/** Firebase passwords need 6 characters or more, so a short code gets a fixed prefix. It adds no security. */
+export const passwordFor = (code) => `wc-${code}`;

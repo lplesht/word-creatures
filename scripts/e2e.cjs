@@ -12,8 +12,8 @@ const URL = process.env.APP_URL ?? 'http://localhost:4173/word-creatures/';
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const shot = (name) => page.screenshot({ path: `e2e-shots/${name}.png` });
-  const code = async () => {
-    for (const d of '123456') await page.click(`.keypad button:text-is("${d}")`);
+  const code = async (digits = '1234') => {
+    for (const d of digits) await page.click(`.keypad button:text-is("${d}")`);
     await page.click('.keypad .ok');
   };
 
@@ -53,6 +53,8 @@ const URL = process.env.APP_URL ?? 'http://localhost:4173/word-creatures/';
   await page.goto(URL);
   await page.fill('#name', 'בדיקה');
   await shot('01-login');
+  await page.click('text=המשך');
+  await shot('01b-code');
   await code();
   await shot('02-egg');
   await page.click('[data-egg="fluff"]');
@@ -69,7 +71,7 @@ const URL = process.env.APP_URL ?? 'http://localhost:4173/word-creatures/';
   await page.click('[aria-label="חזרה"]');
   await page.click('text=החלפת שחקנית');
   await page.click('text=להורים');
-  await code();
+  await code('123456');
   await page.waitForSelector('.parent section');
   await page.click('summary >> nth=1');
   await shot('08-parent');

@@ -3,7 +3,7 @@
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { MIN_CODE_LENGTH, nameToEmail, PARENT_LOGIN } from '../shared/family.mjs';
+import { CHILD_CODE_LENGTH, nameToEmail, PARENT_CODE_LENGTH, PARENT_LOGIN, passwordFor } from '../shared/family.mjs';
 
 let index = 0;
 try {
@@ -14,7 +14,10 @@ try {
     const parent = role === 'parent';
     if (!parent && role !== 'child') throw new Error('role must be child or parent');
     if (!parent && !name) throw new Error('child needs a name');
-    if (!new RegExp(`^\\d{${MIN_CODE_LENGTH},12}$`).test(code)) throw new Error('code must be 6-12 digits, written as a string');
+    const digits = parent ? `{${PARENT_CODE_LENGTH},12}` : `{${CHILD_CODE_LENGTH}}`;
+    if (typeof code !== 'string' || !new RegExp(`^\\d${digits}$`).test(code)) {
+      throw new Error('code must be a string: 4 digits for a child, 6-12 for a parent');
+    }
     const email = nameToEmail(parent ? PARENT_LOGIN : name);
     const auth = getAuth();
     const existing = await auth.getUserByEmail(email).catch((e) => {
@@ -22,8 +25,8 @@ try {
       throw e;
     });
     const user = existing
-      ? await auth.updateUser(existing.uid, { password: code })
-      : await auth.createUser({ email, password: code });
+      ? await auth.updateUser(existing.uid, { password: passwordFor(code) })
+      : await auth.createUser({ email, password: passwordFor(code) });
     await getFirestore().doc(`users/${user.uid}`).set({ firstName: parent ? 'הורה' : name.trim(), role });
   }
   console.log(`Done: ${index} account(s) ready.`);

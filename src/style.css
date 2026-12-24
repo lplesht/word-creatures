@@ -18,6 +18,7 @@ h1 { font-size: 2.2rem; color: var(--main); }
 .prompt { font-size: 1.3rem; font-weight: 700; }
 .tiles, .eggs { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .tile { min-width: 120px; border: 0; border-radius: 24px; background: #fff; padding: 18px; font-size: 1.4rem; font-weight: 700; display: flex; flex-direction: column; box-shadow: 0 5px 0 #d9ccf5; }
+.nameForm { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .nameField { font-size: 1.3rem; display: flex; flex-direction: column; gap: 6px; }
 .nameField input { font: inherit; text-align: center; padding: 10px; border-radius: 14px; border: 3px solid var(--main); user-select: text; -webkit-user-select: text; }
 .keypad { display: grid; grid-template-columns: repeat(3, 76px); gap: 10px; justify-content: center; }

@@ -1,4 +1,4 @@
-import { MIN_CODE_LENGTH, nameToEmail, normalizeName, PARENT_LOGIN } from '../../shared/family.mjs';
+import { CHILD_CODE_LENGTH, nameToEmail, normalizeName, PARENT_CODE_LENGTH, PARENT_LOGIN } from '../../shared/family.mjs';
 import type { Profile, Progress, Store } from './types';
 
 /** Demo mode, used until Firebase is configured. Progress stays on this device and codes are not checked. */
@@ -17,9 +17,9 @@ export function localStore(): Store {
     demo: true,
     resume: async () => read<Profile | null>('current', null),
     async signIn(name, code) {
-      if (code.length < MIN_CODE_LENGTH) throw new Error('bad-code');
       const uid = nameToEmail(name).split('@')[0];
       const parent = normalizeName(name) === PARENT_LOGIN;
+      if (code.length < (parent ? PARENT_CODE_LENGTH : CHILD_CODE_LENGTH)) throw new Error('bad-code');
       const profile: Profile = { uid, firstName: name.trim(), role: parent ? 'parent' : 'child' };
       if (!parent) {
         write('current', profile);

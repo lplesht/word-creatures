@@ -1,7 +1,7 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, initializeFirestore, persistentLocalCache, query, setDoc, where } from 'firebase/firestore';
-import { nameToEmail } from '../../shared/family.mjs';
+import { nameToEmail, passwordFor } from '../../shared/family.mjs';
 import type { WordStat } from '../engine/srs';
 import type { Profile, Session, Store, World } from './types';
 
@@ -34,7 +34,7 @@ export function firebaseStore(config: FirebaseOptions): Store {
       return profile;
     },
     async signIn(name, code) {
-      const { user } = await signInWithEmailAndPassword(auth, nameToEmail(name), code);
+      const { user } = await signInWithEmailAndPassword(auth, nameToEmail(name), passwordFor(code));
       return profileOf(user);
     },
     signOut: () => signOut(auth),

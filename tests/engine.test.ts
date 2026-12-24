@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nameToEmail } from '../shared/family.mjs';
+import { nameToEmail, passwordFor } from '../shared/family.mjs';
 import { addDays, summarize } from '../shared/stats.mjs';
 import { placeAnswer } from '../src/engine/distractors';
 import { buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from '../src/engine/round';
@@ -85,6 +85,9 @@ describe('summary', () => {
     expect(summarize(words, sessions, today)).toMatchObject({
       minutesToday: 5, minutesWeek: 7, roundsWeek: 1, known: ['dog'], learning: ['cat'], struggling: ['cat'],
     });
+  });
+  it('turns a 4-digit code into a password Firebase accepts', () => {
+    expect(passwordFor('1234').length).toBeGreaterThanOrEqual(6);
   });
   it('maps Hebrew names to stable addresses', () => {
     expect(nameToEmail(' נועה ')).toBe(nameToEmail('נועה'));

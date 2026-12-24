@@ -19,7 +19,7 @@ Settings ← Pages ← Source: **GitHub Actions**. אחרי ה-push הבא הא�
 
 ## 3. חשבונות
 1. Project settings ← Service accounts ← Generate new private key. את תוכן הקובץ שמים ב-Secret בשם `FIREBASE_ADMIN_KEY`.
-2. Secret בשם `FAMILY_USERS`, קוד של 6-12 ספרות לכל אחד (במרכאות):
+2. Secret בשם `FAMILY_USERS`, קוד של 4 ספרות לכל ילדה, וקוד של 6-12 ספרות להורים (במרכאות):
 
 ```json
 [
