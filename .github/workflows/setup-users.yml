@@ -1,0 +1,16 @@
+name: Set up family accounts
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node scripts/setup-users.mjs
+        env:
+          FAMILY_USERS: ${{ secrets.FAMILY_USERS }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_ADMIN_KEY }}

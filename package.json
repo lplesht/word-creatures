@@ -1,0 +1,28 @@
+{
+  "name": "word-creatures",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run tests/engine.test.ts",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-word-creatures \"vitest run tests/rules.test.ts\"",
+    "validate": "node scripts/validate-words.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@preact/preset-vite": "^2.10.6",
+    "firebase-admin": "^14.7.0",
+    "firebase-tools": "^14.27.0",
+    "nodemailer": "^11.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

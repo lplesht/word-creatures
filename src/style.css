@@ -1,0 +1,74 @@
+:root { --ink: #2d2150; --main: #6c4ce0; --soft: #efe6ff; --good: #2fbf71; --warm: #ffb02e; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: linear-gradient(#fdf6ff, #e6f4ff) fixed; color: var(--ink); font-family: ui-rounded, 'Arial Hebrew', system-ui, sans-serif; }
+body { min-height: 100dvh; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+button:disabled { cursor: default; }
+.screen { max-width: 480px; margin: 0 auto; min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+header { width: 100%; display: flex; align-items: center; gap: 12px; }
+h1, h2, h3, p { margin: 4px 0; }
+h1 { font-size: 2.2rem; color: var(--main); }
+.icon { border: 0; background: #fff; border-radius: 50%; width: 44px; height: 44px; font-size: 1.2rem; }
+.link { border: 0; background: none; text-decoration: underline; padding: 10px; }
+.big { width: 100%; border: 0; border-radius: 22px; padding: 16px; font-size: 1.5rem; font-weight: 700; background: #fff; box-shadow: 0 5px 0 #d9ccf5; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.big.go { background: var(--main); color: #fff; box-shadow: 0 5px 0 #4a2fb0; }
+.big.boss { background: var(--warm); box-shadow: 0 5px 0 #c98300; animation: wiggle 1.6s infinite; }
+.big:disabled { opacity: .45; }
+.demo { font-size: .85rem; background: #fff3c4; border-radius: 10px; padding: 4px 10px; }
+.prompt { font-size: 1.3rem; font-weight: 700; }
+.tiles, .eggs { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.tile { min-width: 120px; border: 0; border-radius: 24px; background: #fff; padding: 18px; font-size: 1.4rem; font-weight: 700; display: flex; flex-direction: column; box-shadow: 0 5px 0 #d9ccf5; }
+.nameField { font-size: 1.3rem; display: flex; flex-direction: column; gap: 6px; }
+.nameField input { font: inherit; text-align: center; padding: 10px; border-radius: 14px; border: 3px solid var(--main); user-select: text; -webkit-user-select: text; }
+.keypad { display: grid; grid-template-columns: repeat(3, 76px); gap: 10px; justify-content: center; }
+.keypad .dots { grid-column: 1 / -1; font-size: 1.6rem; letter-spacing: 6px; min-height: 2rem; }
+.keypad button { height: 62px; border: 0; border-radius: 18px; background: #fff; font-size: 1.7rem; box-shadow: 0 4px 0 #d9ccf5; }
+.keypad .ok { background: var(--good); color: #fff; }
+.keypad .ok:disabled { opacity: .4; }
+.error { color: #b3261e; min-height: 1.4em; }
+footer { margin-top: auto; display: flex; gap: 20px; }
+.growth { font-size: 1.15rem; }
+.creature { animation: bob 2.6s ease-in-out infinite; }
+.creature.egg { animation: wiggle 2.4s ease-in-out infinite; }
+.bar { flex: 1; height: 16px; border-radius: 9px; background: #fff; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--good); transition: width .4s; }
+.bossArea { display: flex; align-items: center; gap: 30px; }
+.bossArea > :first-child { transform: scale(var(--shrink)); }
+.turn { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: pop .25s ease-out; }
+.stimulus { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.hero { font-size: 6rem; line-height: 1.15; }
+.hero.hebrew { font-size: 3.4rem; font-weight: 800; }
+.hero.en { font-size: 4rem; }
+.en { font-family: 'Avenir Next', ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 2.6rem; }
+.en.small { font-size: 1.3rem; }
+.hebrew { font-size: 1.9rem; font-weight: 700; }
+.emoji { font-size: 4rem; line-height: 1.1; }
+.mid { font-size: 2.4rem; }
+.letter { font-size: 3.6rem; font-weight: 800; }
+.speaker { width: 76px; height: 76px; border: 0; border-radius: 50%; background: var(--warm); font-size: 2.1rem; box-shadow: 0 5px 0 #c98300; }
+.options { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.options.n3 { grid-template-columns: 1fr 1fr 1fr; }
+.card { min-height: 116px; border: 4px solid transparent; border-radius: 24px; background: #fff; box-shadow: 0 5px 0 #d9ccf5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; }
+.card.picked { border-color: var(--main); background: var(--soft); }
+.card.right { border-color: var(--good); background: #dcf8e8; animation: pop .4s; }
+.card.wrong { opacity: .35; animation: wiggle .4s; }
+.cheer { font-size: 1.4rem; font-weight: 700; min-height: 1.6em; }
+.introCard { width: 100%; border: 0; border-radius: 32px; background: #fff; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 6px 0 #d9ccf5; }
+.memory { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.memory .card { min-height: 100px; }
+.card.flip:not(.shown) { background: var(--main); }
+.album { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sticker { min-height: 110px; border: 3px dashed #cbbcf0; border-radius: 20px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.6rem; }
+.sticker.shiny { border: 3px solid var(--warm); background: linear-gradient(135deg, #fff7d6, #ffe0f0, #dff3ff); }
+.sticker.missing { opacity: .45; }
+.confetti { font-size: 2rem; animation: bob 1s ease-in-out infinite; }
+.newStickers { font-size: 2.6rem; }
+.parent section { width: 100%; background: #fff; border-radius: 18px; padding: 12px; text-align: start; }
+.chart { display: flex; gap: 6px; align-items: flex-end; margin: 8px 0; }
+.chart div { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: .75rem; }
+.chart i { width: 100%; background: var(--main); border-radius: 4px; min-height: 2px; }
+.wordList { padding: 0; list-style: none; }
+@keyframes bob { 50% { translate: 0 -8px; } }
+@keyframes wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -4deg; } 75% { rotate: 4deg; } }
+@keyframes pop { from { scale: .92; opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { *, .creature { animation: none !important; } }

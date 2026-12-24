@@ -1,0 +1,14 @@
+[
+  {"id":"dog","en":"dog","he":"כלב","emoji":"🐶","category":"animal"},
+  {"id":"cat","en":"cat","he":"חתול","emoji":"🐱","category":"animal"},
+  {"id":"fish","en":"fish","he":"דג","emoji":"🐟","category":"animal"},
+  {"id":"bird","en":"bird","he":"ציפור","emoji":"🐦","category":"animal"},
+  {"id":"apple","en":"apple","he":"תפוח","emoji":"🍎","category":"food"},
+  {"id":"banana","en":"banana","he":"בננה","emoji":"🍌","category":"food"},
+  {"id":"milk","en":"milk","he":"חלב","emoji":"🥛","category":"food"},
+  {"id":"sun","en":"sun","he":"שמש","emoji":"☀️","category":"nature"},
+  {"id":"ball","en":"ball","he":"כדור","emoji":"⚽","category":"thing"},
+  {"id":"car","en":"car","he":"מכונית","emoji":"🚗","category":"thing"},
+  {"id":"house","en":"house","he":"בית","emoji":"🏠","category":"thing"},
+  {"id":"book","en":"book","he":"ספר","emoji":"📖","category":"thing"}
+]

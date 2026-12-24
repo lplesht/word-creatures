@@ -1,0 +1,23 @@
+name: Weekly report
+on:
+  schedule:
+    # Saturday evening in Israel (19:17 in winter, 20:17 in summer).
+    - cron: '17 17 * * 6'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node scripts/weekly-report.mjs
+        env:
+          TZ: Asia/Jerusalem
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_REPORT_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          REPORT_TO: ${{ secrets.REPORT_TO }}
