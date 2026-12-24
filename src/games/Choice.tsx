@@ -66,7 +66,6 @@ export function Choice({ turn, onFirstTry, onRight, onWrong, onSolved, onTap }: 
       setWrong([...wrong, option]);
       setPicked(null);
       onWrong();
-      sayAfter(280, { he: 'כמעט! נסי שוב' }, ...cue(turn, word));
     }
   }
 

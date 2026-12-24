@@ -139,7 +139,7 @@ export function Login({ onLogin }: { onLogin(p: Profile): void }) {
         <button class="link" onClick={() => go(names.length ? 'pick' : 'name')}>חזרה</button>
       )}
       <footer>
-        <button class="link" onClick={() => say({ he: 'שלום! שומעים אותי?' }, { en: 'Hello! Apple, banana, cat.' })}>בדיקת קול</button>
+        <button class="link" onClick={() => say({ he: 'שלום! שומעים אותי?' }, { en: 'apple' }, { en: 'banana' }, { en: 'cat' })}>בדיקת קול</button>
         <button class="link" onClick={() => go('parent')}>להורים</button>
       </footer>
     </main>

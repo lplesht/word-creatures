@@ -1,8 +1,8 @@
 import { voiceOut } from '../fx/sfx';
 
 /**
- * Hebrew is played from recordings (src/data/voice.json: text with niqqud -> mp3), so it sounds the same on every phone.
- * English, and Hebrew that has no recording yet, is read by the phone.
+ * Speech is played from recordings (src/data/voice.json: text -> mp3), so it sounds natural and the same on every phone.
+ * The phone reads only what has no recording yet.
  */
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
 const PREFERRED: Record<string, string[]> = { 'en-US': ['Samantha', 'Ava'], 'he-IL': ['Carmit'] };
@@ -13,7 +13,7 @@ function voiceFor(lang: string) {
 }
 
 /** Only the letters count, so the text on the screen finds its recording with or without niqqud and punctuation. */
-export const letters = (text: string) => text.replace(/[^\u05d0-\u05ea]/g, '');
+export const letters = (text: string) => text.toLowerCase().replace(/[^a-z\u05d0-\u05ea]/g, '');
 
 const recordings: Promise<Map<string, string>> = import('../data/voice.json')
   .then((m) => new Map(Object.entries(m.default as Record<string, string>).map(([text, mp3]) => [letters(text), mp3])))
@@ -64,14 +64,15 @@ function play(buffer: AudioBuffer, { ctx, out }: { ctx: AudioContext; out: Audio
 }
 
 async function speak(parts: Part[], mine: number) {
-  for (const p of parts) {
-    if (p.en) await utter(p.en, 'en-US');
-    else if (p.he) {
-      const audio = voiceOut();
-      const buffer = audio && (await recording(p.he, audio.ctx));
-      if (mine !== turn) return;
-      await (buffer ? play(buffer, audio!) : utter(p.he, 'he-IL'));
-    }
+  for (const [i, p] of parts.entries()) {
+    const text = p.en ?? p.he;
+    if (!text) continue;
+    const audio = voiceOut();
+    const buffer = audio && (await recording(text, audio.ctx));
+    // A short breath, so that the word stands apart from its translation.
+    if (i) await new Promise((r) => setTimeout(r, 200));
+    if (mine !== turn) return;
+    await (buffer ? play(buffer, audio!) : utter(text, p.en ? 'en-US' : 'he-IL'));
     if (mine !== turn) return;
   }
 }

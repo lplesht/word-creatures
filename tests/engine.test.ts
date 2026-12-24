@@ -223,11 +223,16 @@ describe('weekly email', () => {
   });
 });
 
-describe('the recorded Hebrew voice', () => {
+describe('the recorded voice', () => {
   const recorded = new Set(Object.keys(voice).map(letters));
 
   it('has every item and instruction', () => {
     const texts = [...FASHION, ...TREASURES].map((x) => x.he).concat(Object.values(PROMPTS), Object.values(DRESSING), SHELVES.map(([, he]) => he));
+    expect(texts.filter((t) => !recorded.has(letters(t)))).toEqual([]);
+  });
+
+  it('has every English word and letter', () => {
+    const texts = [...WORDS.map((w) => w.en), ...'abcdefghijklmnopqrstuvwxyz'];
     expect(texts.filter((t) => !recorded.has(letters(t)))).toEqual([]);
   });
 

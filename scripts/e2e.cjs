@@ -16,11 +16,11 @@ async function open(browser) {
   // Each player has a separate browser context, so nothing is shared between them. Full screen, as when installed.
   const context = await browser.newContext({ ...device, viewport: device.screen ?? device.viewport });
   const page = await context.newPage();
-  // All the Hebrew is recorded, so the phone's own voice should only be asked for English.
+  // Everything is recorded, so the phone's own voice should never be needed.
   await page.addInitScript(() => {
     const speak = speechSynthesis.speak.bind(speechSynthesis);
     speechSynthesis.speak = (u) => {
-      if (u.lang === 'he-IL') console.error(`no recording: ${u.text}`);
+      if (u.text.trim()) console.error(`no recording: ${u.text}`);
       speak(u);
     };
     const start = AudioBufferSourceNode.prototype.start;

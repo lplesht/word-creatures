@@ -19,10 +19,11 @@ The parent gives 5 words, in Hebrew or English. Reply to them in Hebrew.
 4. Show a table (emoji, English, Hebrew) and wait for approval.
 5. Write `src/data/weeks/week-NN.json` with the next number, in the format of `week-01.json`.
 6. Download each word's picture: `npm run art -- <id> "<Fluent Emoji name>"`, for example `npm run art -- dog "Dog face"`. The names are the folders in https://github.com/microsoft/fluentui-emoji/tree/main/assets. Look at every picture: it must clearly show this word and not resemble another word's picture. If there is none, suggest another word.
-7. Record the Hebrew words yourself, without asking the parent about pronunciation:
+7. Record the words yourself, in Hebrew and in English, without asking the parent about pronunciation:
    - With the Speko tools, synthesize the five words in one call, each ending with a full stop and separated by blank lines (language `he`, voice `Nina`, provider `soniox:tts-rt-v2`; under a cent). Use the plain spelling `he`, because niqqud makes this voice misread words; use niqqud only for a word that has `heSay`.
    - Transcribe the result (language `he`) and compare. If a word is wrong or two words run together, record it again, once plain and once with niqqud, and keep the right one.
    - `npm run voice -- <file.wav> "<word 1>" ... "<word 5>"` cuts and adds them. A single word lasts about 0.5 to 0.9 seconds; one that is clearly longer was probably misread (תפוח as "tapucha" lasted 1.1), so record it again.
-   - Without Speko, skip this and tell the parent that the phone will read these words.
+   - English: one more call with the same voice (language `en-US`): `The word is: dog.` for each word, separated by blank lines. Transcribe it, then `npm run voice -- <file.wav> dog cat ...` keeps only the words.
+   - Without Speko, skip this and tell the parent that the words wait for a recording (`npm test` fails on a word without one).
 8. Run `npm ci` if needed, then `npm run validate && npm test && npm run build`.
 9. Commit only the new week file, its pictures and `src/data/voice.json`. Pushing to `main` publishes the words to the children's phones, so ask before pushing.
