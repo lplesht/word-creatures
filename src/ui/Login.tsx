@@ -16,7 +16,7 @@ function message(error: unknown): string {
   const code = (error as { code?: string }).code ?? (error as Error).message;
   if (code === 'auth/network-request-failed' || code === 'unavailable') return 'אין אינטרנט כרגע';
   if (code === 'auth/too-many-requests') return 'יותר מדי ניסיונות. נחכה קצת';
-  return 'השם או הקוד לא מתאימים. ננסי שוב';
+  return 'השם או הקוד לא מתאימים. נסי שוב';
 }
 
 export function Login({ onLogin }: { onLogin(p: Profile): void }) {
@@ -38,15 +38,23 @@ export function Login({ onLogin }: { onLogin(p: Profile): void }) {
       setError('');
     });
     if (next === 'name') input.current?.focus();
+    if (next === 'name') say({ he: 'איך קוראים לך?' });
+    if (next === 'code') say({ he: `שלום ${chosen}! מה הקוד הסודי?` });
   };
 
   // Where the browser allows it. iOS only opens the keyboard after a tap, hence the tap handler below.
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    input.current?.focus();
+    say({ he: mode === 'pick' ? 'מי משחקת?' : 'איך קוראים לך?' });
+  }, []);
 
   function toCode(e: Event) {
     e.preventDefault();
     if (name.trim()) go('code', name.trim());
-    else setError('קודם כותבים את השם');
+    else {
+      setError('קודם כותבים את השם');
+      say({ he: 'קודם כותבים את השם' });
+    }
   }
 
   async function submit() {
@@ -62,6 +70,7 @@ export function Login({ onLogin }: { onLogin(p: Profile): void }) {
       onLogin(profile);
     } catch (e) {
       setError(message(e));
+      say({ he: message(e) });
       setCode('');
       setBusy(false);
     }
@@ -114,7 +123,7 @@ export function Login({ onLogin }: { onLogin(p: Profile): void }) {
       )}
       {(mode === 'code' || mode === 'parent') && (
         <>
-          <p class="prompt">{mode === 'parent' ? 'כניסת הורים' : `שלום ${name}! מה הקוד?`}</p>
+          <p class="prompt">{mode === 'parent' ? 'כניסת הורים' : `שלום ${name}! מה הקוד הסודי?`}</p>
           <Keypad
             code={code}
             min={mode === 'parent' ? PARENT_CODE_LENGTH : CHILD_CODE_LENGTH}

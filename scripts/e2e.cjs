@@ -37,6 +37,7 @@ async function open(browser) {
         await page.waitForTimeout(600);
         await shot(`04-${await kind()}`);
       }
+      if (await page.evaluate(() => document.documentElement.scrollWidth > screen.width)) errors.push(`too wide: ${prompt}`);
       const turn = await page.$('.turn');
       if (await page.$('.introCard')) {
         await page.click('.turn .go', { force: true });
@@ -47,7 +48,7 @@ async function open(browser) {
           for (const i of [0, 1]) await page.locator(`[data-pair="${id}"]`).nth(i).click();
           await page.waitForTimeout(900);
         }
-        await page.waitForTimeout(1900);
+        await page.waitForTimeout(2700);
       } else {
         const options = await page.$$eval('[data-option]', (els) => els.map((e) => e.dataset.option));
         for (const option of options) {
@@ -60,7 +61,7 @@ async function open(browser) {
           cheered.add(prompt);
           await shot(`04-${await kind()}-right`);
         }
-        await page.waitForTimeout(1700);
+        await page.waitForTimeout(2600);
       }
       await turn.dispose();
     }

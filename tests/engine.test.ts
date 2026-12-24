@@ -5,7 +5,7 @@ import { placeAnswer } from '../src/engine/distractors';
 import { buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from '../src/engine/round';
 import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
 import { inSlot, toggleTreasure, TREASURES, treasureOrder } from '../src/engine/treasure';
-import { creatureStage, growth } from '../src/engine/world';
+import { bossState, creatureStage, growth } from '../src/engine/world';
 import { WORDS } from '../src/words';
 
 const today = '2026-01-04';
@@ -18,7 +18,7 @@ function check(turns: Turn[], stats: Record<string, WordStat>) {
     if (t.kind === 'memory') return void t.wordIds.forEach((id) => expect(seen).toContain(id));
     expect(seen).toContain(t.wordId); // never quizzed before being introduced
     expect(new Set(t.options).size).toBe(t.options.length);
-    const expected = t.kind === 'firstLetter' || t.kind === 'letterCase' ? t.wordId[0] : t.wordId;
+    const expected = t.kind === 'firstLetter' || t.kind === 'letterCase' ? t.wordId[0] : t.kind === 'yesNo' ? (t.said === t.wordId ? 'yes' : 'no') : t.wordId;
     expect(t.options[t.answerIndex]).toBe(expected);
     if (i > 0 && turns[i - 1].kind !== 'intro') expect(turns[i - 1].kind).not.toBe(t.kind);
   });
@@ -50,6 +50,22 @@ describe('rounds', () => {
       expect(turns.length).toBeLessThanOrEqual(15);
       check(turns, {});
     }
+  });
+  it('feeds the creature only food and brings old words back', () => {
+    const stats = Object.fromEntries(WORDS.slice(0, 4).map((w) => [w.id, { ...introduce(today), box: 2, peak: 2 }]));
+    const kinds = new Set<string>();
+    for (let seed = 1; seed < 300; seed++) {
+      const first = buildRound(WORDS, {}, today, seeded(seed));
+      expect(new Set(first.map((t) => t.kind)).size).toBeGreaterThanOrEqual(5);
+      const turns = buildRound(WORDS, stats, today, seeded(seed));
+      const asked = new Set(turns.flatMap((t) => ('options' in t && stats[t.wordId] ? [t.wordId] : [])));
+      expect(asked.size).toBeGreaterThanOrEqual(3);
+      for (const t of [...first, ...turns]) {
+        kinds.add(t.kind);
+        if (t.kind === 'feed') expect(WORDS.find((w) => w.id === t.wordId)!.category).toBe('food');
+      }
+    }
+    for (const k of ['feed', 'catch', 'shadow', 'yesNo']) expect(kinds).toContain(k);
   });
   it('stays valid with progress at every level', () => {
     for (let seed = 1; seed < 500; seed++) {
@@ -86,6 +102,16 @@ describe('rewards', () => {
     expect(on).toEqual(['tent', 'crown']);
     expect(inSlot(on, 'head')).toBe('crown');
     expect(toggleTreasure(on, 'crown')).toEqual(['tent']);
+  });
+  it('moves the growth meter with every right answer', () => {
+    const s = introduce(today);
+    expect(growth({ a: answer(answer(s, true, today), true, today) })).toBeGreaterThan(growth({ a: answer(s, true, today) }));
+  });
+  it('keeps the rounds towards the boss when a new week starts', () => {
+    const played = (start: number, date: string, boss = false) => ({ id: `${start}`, start, date, activeSec: 1, turns: 1, correct: 1, done: true, boss });
+    const two = [played(1, today), played(2, addDays(today, 1))];
+    expect(bossState(two, undefined, addDays(today, 7)).roundsLeft).toBe(1);
+    expect(bossState([...two, played(3, today, true)], undefined, addDays(today, 7)).roundsLeft).toBe(3);
   });
   it('fills the growth meter exactly when the creature grows', () => {
     const stats = (peaks: number[]) => Object.fromEntries(peaks.map((peak, i) => [`w${i}`, { ...introduce(today), box: peak, peak }]));

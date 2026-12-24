@@ -137,6 +137,8 @@ footer { margin-top: auto; padding-top: 12px; display: flex; gap: 14px; }
 .says .en { font-size: 1.8rem; }
 .growthBox { width: 100%; padding: 8px 14px 12px; border-radius: 24px; background: #fffaf0e6; border: 3px solid var(--ink); font-weight: 700; font-size: 1.1rem; display: flex; flex-direction: column; gap: 5px; }
 .growthBox .meter { flex: none; }
+.growthBox, .bossSoon { color: var(--ink); text-align: start; }
+.meter i { transition: width 1.2s var(--spring); }
 .bossSoon { display: flex; align-items: center; gap: 8px; padding: 2px 16px 2px 14px; border-radius: 99px; background: #fffaf0e6; font-weight: 700; }
 .bossSoon i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--ink); }
 .bossSoon .on { background: #a052e0; }
@@ -188,6 +190,27 @@ nav { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 /* Feeding game: plates */
 .feed .card { min-height: 0; aspect-ratio: 1; width: min(100%, 152px); justify-self: center; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 11px #fff, inset 0 0 0 14px #ffb38a, 0 6px 0 var(--ink); }
 .feed .card.right .pic { opacity: 0; }
+/* Catch: the pictures come down on balloons, round and round, until one is tapped. No hurry, nothing is lost. */
+.catch .options { height: 300px; }
+.catch .card { min-height: 0; align-self: start; aspect-ratio: 1; padding: 0; border-radius: 50%; background: radial-gradient(circle at 32% 26%, #fff, #ffe9a8 60%, #ffc94d); box-shadow: inset 0 -7px 0 #e79a1c55, 0 5px 0 var(--ink); animation: parachute 6.5s linear infinite; }
+/* One column moves together, so its two pictures never overlap. */
+.catch .card:nth-child(even):not(.wrong, .right) { animation-delay: -2.6s; }
+.catch .options.n4 .card { width: min(100%, 124px); justify-self: center; }
+.catch .options.n4 .card:nth-child(n + 3) { margin-top: -10px; }
+.catch .card .pic { width: 78px; }
+.catch .card.right { animation: win .7s var(--spring); }
+.catch .card.wrong { animation: shake .45s; }
+/* Shadow: only the outline shows, until the right one lights up */
+.shadow .card { background: linear-gradient(#5b3a86, #39215c); box-shadow: inset 0 -8px 0 #24123f, 0 6px 0 var(--ink); }
+.shadow .card .pic { filter: brightness(0) drop-shadow(0 0 5px #ffe58a); }
+.shadow .card.right { background: #fff3b8; }
+.shadow .card.right .pic { filter: none; }
+/* Yes or no */
+.yesNo .card { color: #fff; font-size: 2.6rem; font-weight: 700; background: var(--good); box-shadow: inset 0 6px 0 #ffffff59, inset 0 -10px 0 #00000026, 0 6px 0 var(--ink); }
+.yesNo .card.no { background: #ff7a86; }
+.heToEn .pic.beside { width: 76px; flex: none; }
+.heToEn .stimulus { max-width: 100%; gap: 10px; }
+.heToEn .sign { padding: 12px 16px; font-size: 2.2rem; }
 /* Letter games: toy blocks */
 .blocks .card { min-height: 112px; border-radius: 22px; color: #fff; background: var(--tone); box-shadow: inset 0 6px 0 #ffffff59, inset 0 -10px 0 #00000026, 0 6px 0 var(--ink); padding-bottom: 12px; }
 .blocks .card:nth-child(1) { --tone: #ff6b7d; rotate: -3deg; }
@@ -338,6 +361,7 @@ nav { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @keyframes tilt { 0%, 100% { transform: rotate(0); } 25%, 75% { transform: rotate(-13deg) translateY(4px); } }
 @keyframes squash { 50% { transform: scale(1.06, .94); } }
 @keyframes chew { to { transform: scaleY(.35); } }
+@keyframes parachute { 0% { transform: translate(0, -26px) rotate(-5deg); } 25% { transform: translate(9px, 10px) rotate(5deg); } 50% { transform: translate(0, 46px) rotate(-5deg); } 75% { transform: translate(-9px, 10px) rotate(5deg); } 100% { transform: translate(0, -26px) rotate(-5deg); } }
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -11px; } }
 @keyframes nudge { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: rotate(-2deg) scale(1.03); } 80% { transform: rotate(2deg) scale(1.03); } }
 @keyframes pump { 50% { transform: scale(1.045); } }

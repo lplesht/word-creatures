@@ -9,7 +9,7 @@ import { byId } from '../words';
 import { Creature, Monster } from './Creature';
 import { Scene } from './Scene';
 
-export interface Prize { boss: boolean; from: number; to: number; stickers: string[]; stars: number; treasure?: Treasure }
+export interface Prize { boss: boolean; from: number; to: number; stickers: string[]; stars: number; treasure?: Treasure; growth: [from: number, to: number] }
 interface Props extends Prize { species: Species; wearing?: string[]; onHome(): void; onAgain(): void }
 
 /** Runs a script of delayed steps, and drops what is left when the screen closes. */
@@ -30,7 +30,7 @@ function Growing({ species, from, to, wearing, onNext }: { species: Species; fro
       [1100, () => { setPhase('shake'); sfx.crack(); }],
       [1700, () => { sfx.crack(); sfx.rise(); burst(spot.current, { count: 14, power: 7 }); }],
       [3100, () => { setPhase('after'); sfx.win(); burst(spot.current, { count: 80, power: 18 }); party(); }],
-      [3400, () => say({ he: hatching ? 'מזל טוב! היצור שלך בקע!' : 'וואו! תראי איך גדלנו!' })],
+      [3400, () => say({ he: hatching ? 'מזל טוב! מישהו יצא מהביצה!' : 'וואו! תראי איך גדלנו!' })],
     ],
     [],
   );
@@ -55,7 +55,7 @@ function Chest({ treasure, onNext }: { treasure: Treasure; onNext(): void }) {
   const [state, setState] = useState<'closed' | 'shaking' | 'open'>('closed');
   const box = useRef<HTMLButtonElement>(null);
   const timer = useRef(0);
-  useTimeline([[350, () => say({ he: 'תיבת אוצר! לחצי לפתוח' })]], []);
+  useTimeline([[350, () => say({ he: 'תיבת אוצר! לחצי כדי לפתוח' })]], []);
   useEffect(() => () => clearTimeout(timer.current), []);
   function open() {
     if (state !== 'closed') return;
@@ -65,7 +65,7 @@ function Chest({ treasure, onNext }: { treasure: Treasure; onNext(): void }) {
       setState('open');
       sfx.win();
       burst(box.current, { count: 80, power: 17 });
-      say({ he: `מצאת ${treasure.he}!` });
+      say({ he: `הנה ${treasure.he}!` });
     }, 950);
   }
   return (
@@ -96,9 +96,11 @@ function Chest({ treasure, onNext }: { treasure: Treasure; onNext(): void }) {
   );
 }
 
-function Summary({ boss, stars, stickers, species, to, wearing, onHome, onAgain }: Props) {
+function Summary({ boss, stars, stickers, species, to, wearing, growth, onHome, onAgain }: Props) {
   const [count, setCount] = useState(0);
-  const steps: [number, () => void][] = [[200, () => { party(); sfx.win(); }], [500, () => say({ he: boss ? 'ניצחת! המפלצת רוצה להיות חברה שלך' : 'כל הכבוד! שיחקת נהדר' })]];
+  const [full, setFull] = useState(growth[0]);
+  const steps: [number, () => void][] = [[200, () => { party(); sfx.win(); }], [500, () => say({ he: boss ? 'ניצחנו! המפלצת רוצה להיות חברה שלנו' : 'כל הכבוד! איזה משחק נהדר' })]];
+  steps.push([1000, () => setFull(growth[1])]);
   for (let i = 1; i <= stars; i++) steps.push([400 + i * 90, () => { setCount(i); sfx.tap(); }]);
   stickers.forEach((_, i) => steps.push([700 + stars * 90 + i * 260, () => sfx.star()]));
   useTimeline(steps, []);
@@ -111,6 +113,12 @@ function Summary({ boss, stars, stickers, species, to, wearing, onHome, onAgain 
         <Creature species={species} stage={to} size={boss ? 170 : 220} mood="happy" wearing={wearing} />
       </div>
       <div class="pill big stars"><Pic name="ui/star" /> <b dir="ltr">{count}</b></div>
+      {growth[1] < 1 && (
+        <div class="growthBox">
+          <span>לומדים וגדלים!</span>
+          <div class="meter"><i style={{ '--full': Math.max(0.05, full) }} /></div>
+        </div>
+      )}
       {stickers.length > 0 && (
         <div class="book newStickers">
           <p>מדבקות חדשות!</p>

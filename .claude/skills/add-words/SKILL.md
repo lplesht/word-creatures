@@ -11,8 +11,9 @@ The parent gives 5 words, in Hebrew or English. Reply to them in Hebrew.
 2. For each word fill in:
    - `en`: lowercase, the simplest word a young child would use.
    - `he`: the everyday Hebrew word, without niqqud.
+   - `heSay` (optional): the Hebrew with niqqud, only when it could be read aloud as another word (ספר).
    - `emoji`: one emoji that a 7-year-old would name with exactly this word, not used by any other word. If there is no clear emoji, say so and suggest another word.
-   - `category`: reuse an existing one (animal, food, nature, thing) or add a short one. Words of one category are offered as distractors for each other.
+   - `category`: reuse an existing one (animal, food, nature, thing) or add a short one. The creature eats every word in `food`, so use it only for things people eat or drink. Words of one category are offered as distractors for each other.
    - `id`: same as `en`, with `-` instead of spaces.
 3. If there are not exactly 5 words, or one already exists, ask before going on.
 4. Show a table (emoji, English, Hebrew) and wait for approval.

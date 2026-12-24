@@ -3,20 +3,22 @@ import { letterDistractors, pickDistractors, placeAnswer } from './distractors';
 import { Rng, shuffle } from './random';
 import type { WordStat } from './srs';
 
-export type ChoiceGame = 'hearPick' | 'feed' | 'picToWord' | 'heToEn' | 'enToHe' | 'firstLetter' | 'letterCase';
+export type ChoiceGame = 'hearPick' | 'feed' | 'catch' | 'shadow' | 'yesNo' | 'picToWord' | 'heToEn' | 'enToHe' | 'firstLetter' | 'letterCase';
 export type Turn =
   | { kind: 'intro'; wordId: string }
   | { kind: 'memory'; wordIds: string[] }
-  | { kind: ChoiceGame; wordId: string; options: string[]; answerIndex: number; retry?: boolean };
+  | { kind: ChoiceGame; wordId: string; options: string[]; answerIndex: number; retry?: boolean; said?: string };
 
+/** On the very first round. Later rounds have fewer, so that old words keep coming back. */
 export const NEW_PER_ROUND = 4;
+const NEW_LATER = 3;
 export const ROUND_TURNS = 14;
 const BOSS_WORDS = 10;
 
 export function gamesForBox(box: number): ChoiceGame[] {
-  if (box <= 1) return ['hearPick', 'feed'];
-  if (box === 2) return ['picToWord', 'heToEn', 'hearPick', 'firstLetter'];
-  return ['enToHe', 'firstLetter', 'letterCase', 'picToWord', 'heToEn'];
+  if (box <= 1) return ['hearPick', 'feed', 'catch', 'shadow', 'yesNo'];
+  if (box === 2) return ['picToWord', 'heToEn', 'firstLetter', 'catch', 'shadow', 'feed'];
+  return ['enToHe', 'firstLetter', 'letterCase', 'picToWord', 'heToEn', 'catch'];
 }
 
 export function makeChoice(kind: ChoiceGame, word: Word, pool: Word[], history: number[], rng: Rng): Turn {
@@ -24,14 +26,26 @@ export function makeChoice(kind: ChoiceGame, word: Word, pool: Word[], history: 
     const letter = word.en[0];
     return { kind, wordId: word.id, ...placeAnswer(letter, letterDistractors(letter, 2, rng), history, rng) };
   }
+  if (kind === 'yesNo') {
+    // The creature shows a picture and says a word, half of the time the wrong one.
+    const said = rng() < 0.5 ? word.id : pickDistractors(word, pool, 1, rng)[0].id;
+    return { kind, wordId: word.id, said, options: ['yes', 'no'], answerIndex: said === word.id ? 0 : 1 };
+  }
   // Fewer cards when the child has to tap each one to hear it.
   const n = kind === 'picToWord' || kind === 'heToEn' ? 2 : 3;
   const others = pickDistractors(word, pool, n, rng).map((w) => w.id);
   return { kind, wordId: word.id, ...placeAnswer(word.id, others, history, rng) };
 }
 
-function chooseGame(box: number, previous: string | undefined, used: Map<string, number>, rng: Rng): ChoiceGame {
-  const fresh = gamesForBox(box).filter((g) => g !== previous);
+/** Wrong answers come from words the child has met, so an unknown picture never gives the answer away. */
+function metPool(words: Word[], met: Set<string>): Word[] {
+  const known = words.filter((w) => met.has(w.id));
+  return known.length >= 4 ? known : words;
+}
+
+function chooseGame(box: number, word: Word, previous: string | undefined, used: Map<string, number>, rng: Rng): ChoiceGame {
+  // The creature eats only food.
+  const fresh = gamesForBox(box).filter((g) => g !== previous && (g !== 'feed' || word.category === 'food'));
   return shuffle(fresh, rng).sort((a, b) => (used.get(a) ?? 0) - (used.get(b) ?? 0))[0];
 }
 
@@ -49,7 +63,7 @@ export function reviewOrder(stats: Record<string, WordStat>, words: Word[], toda
 
 export function buildRound(words: Word[], stats: Record<string, WordStat>, today: string, rng: Rng = Math.random): Turn[] {
   const shaky = words.filter((w) => stats[w.id] && stats[w.id].box <= 1).length;
-  const newLimit = shaky >= 8 ? 1 : shaky >= 5 ? 2 : NEW_PER_ROUND;
+  const newLimit = shaky >= 8 ? 1 : shaky >= 5 ? 2 : Object.keys(stats).length ? NEW_LATER : NEW_PER_ROUND;
   const fresh = words.filter((w) => !stats[w.id]).slice(0, newLimit);
   const review = reviewOrder(stats, words, today, rng).slice(0, 10);
 
@@ -76,7 +90,9 @@ export function buildRound(words: Word[], stats: Record<string, WordStat>, today
   const introduced = new Set(Object.keys(stats));
   while (introQueue.length || waiting.length) {
     const last = turns[turns.length - 1];
-    const ready = waiting.findIndex((w) => introduced.has(w.id) && !(last && 'wordId' in last && last.wordId === w.id));
+    const recent = turns.slice(-2).map((t) => ('wordId' in t ? t.wordId : ''));
+    const spaced = waiting.findIndex((w) => introduced.has(w.id) && !recent.includes(w.id));
+    const ready = spaced >= 0 ? spaced : waiting.findIndex((w) => introduced.has(w.id) && recent[recent.length - 1] !== w.id);
     // Meet new words early, mixed with practice instead of all in a block.
     if (introQueue.length && (ready < 0 || (last?.kind !== 'intro' && rng() < 0.55))) {
       const w = introQueue.shift()!;
@@ -85,7 +101,7 @@ export function buildRound(words: Word[], stats: Record<string, WordStat>, today
       continue;
     }
     const [w] = waiting.splice(ready < 0 ? 0 : ready, 1);
-    push(makeChoice(chooseGame(boxOf(w), last?.kind, used, rng), w, words, history, rng));
+    push(makeChoice(chooseGame(boxOf(w), w, last?.kind, used, rng), w, metPool(words, introduced), history, rng));
   }
 
   if (useMemory) {
@@ -108,9 +124,9 @@ export function buildBossRound(words: Word[], stats: Record<string, WordStat>, t
   const used = new Map<string, number>();
   let previous: string | undefined;
   return shuffle(picked, rng).map((w) => {
-    const kind = chooseGame(stats[w.id].box, previous, used, rng);
+    const kind = chooseGame(stats[w.id].box, w, previous, used, rng);
     previous = kind;
     used.set(kind, (used.get(kind) ?? 0) + 1);
-    return makeChoice(kind, w, words, history, rng);
+    return makeChoice(kind, w, metPool(words, new Set(Object.keys(stats))), history, rng);
   });
 }

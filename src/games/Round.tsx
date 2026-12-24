@@ -7,7 +7,7 @@ import { say } from '../ui/speech';
 import { burst, fly } from '../fx/fx';
 import { sfx } from '../fx/sfx';
 import { Scene } from '../world/Scene';
-import { byId, WORDS } from '../words';
+import { byId, spoken, WORDS } from '../words';
 import { Choice, cue, PROMPTS } from './Choice';
 import { Intro } from './Intro';
 import { Memory } from './Memory';
@@ -70,7 +70,9 @@ export function Round({ turns: initial, boss, species, stage, wearing, onAnswer,
     setHit(false);
     if (turn.kind === 'intro') {
       const w = byId.get(turn.wordId)!;
-      say({ en: w.en }, { he: w.he }, { en: w.en });
+      const first = !explained.current.has('intro');
+      explained.current.add('intro');
+      say(...(first ? [{ he: 'מילה חדשה! הקשיבי וחזרי בקול' }] : []), { en: w.en }, { he: spoken(w) }, { en: w.en });
       return;
     }
     if (turn.kind === 'memory') {
@@ -135,14 +137,22 @@ export function Round({ turns: initial, boss, species, stage, wearing, onAnswer,
     setTimeout(() => alive.current && setMood((m) => (m === 'oops' ? 'idle' : m)), 1400);
   }
 
+  /** Words already seen in this round, for the wrong answers of a retry. */
+  function metSoFar() {
+    const ids = new Set(turns.slice(0, index + 1).flatMap((t) => ('wordIds' in t ? t.wordIds : 'said' in t ? [t.wordId, t.said!] : [t.wordId])));
+    const met = WORDS.filter((w) => ids.has(w.id));
+    return met.length >= 4 ? met : WORDS;
+  }
+
   function firstTry(ok: boolean) {
     if (turn.kind === 'intro' || turn.kind === 'memory') return;
     if (ok) tally.current.correct++;
     // A retry later in the same round is practice only.
-    if (!turn.retry) onAnswer(turn.wordId, ok);
+    // A yes/no is half luck, so a right one does not move the word up.
+    if (!turn.retry && !(ok && turn.kind === 'yesNo')) onAnswer(turn.wordId, ok);
     if (!ok && !retried.current.has(turn.wordId)) {
       retried.current.add(turn.wordId);
-      const again = makeChoice('hearPick', byId.get(turn.wordId)!, WORDS, [], Math.random) as Extract<Turn, { options: string[] }>;
+      const again = makeChoice('hearPick', byId.get(turn.wordId)!, metSoFar(), [], Math.random) as Extract<Turn, { options: string[] }>;
       const copy = [...turns];
       copy.splice(index + 3, 0, { ...again, retry: true });
       setTurns(copy);

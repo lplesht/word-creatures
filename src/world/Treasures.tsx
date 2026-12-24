@@ -1,9 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { TREASURES, type Treasure } from '../engine/treasure';
 import type { Species } from '../engine/world';
 import { burst } from '../fx/fx';
 import { sfx } from '../fx/sfx';
 import { Pic } from '../ui/Pic';
+import { say } from '../ui/speech';
 import { Creature, type Mood } from './Creature';
 import { Decor } from './Home';
 import { Scene } from './Scene';
@@ -19,6 +20,7 @@ interface Props {
 
 export function Treasures({ owned, wearing, species, stage, onToggle, onBack }: Props) {
   const [mood, setMood] = useState<Mood>('idle');
+  useEffect(() => say({ he: owned.length ? 'האוצרות שלי' : 'בסוף כל משחק מחכה תיבת אוצר!' }), []);
   return (
     <main class="screen">
       <Scene species={species} />
@@ -43,6 +45,7 @@ export function Treasures({ owned, wearing, species, stage, onToggle, onBack }: 
               if (wearing.includes(t.id)) sfx.flip();
               else {
                 sfx.good(1);
+                say({ he: t.he });
                 burst(e.currentTarget, { count: 18, power: 8 });
                 setMood('happy');
                 setTimeout(() => setMood('idle'), 1100);

@@ -4,7 +4,7 @@ import { burst } from '../fx/fx';
 import { sfx } from '../fx/sfx';
 import { Pic } from '../ui/Pic';
 import { say } from '../ui/speech';
-import { WORDS } from '../words';
+import { WORDS, spoken } from '../words';
 import { Scene } from './Scene';
 
 /** A sticker is earned once a word reaches box 2, and sparkles once it is mastered. */
@@ -27,7 +27,7 @@ export function Album({ stats, species, onBack }: { stats: Record<string, WordSt
               key={w.id}
               class={`sticker${stats[w.id].peak >= 4 ? ' shiny' : ''}`}
               style={{ '--i': i, '--tilt': `${((i * 7) % 9) - 4}deg` }}
-              onClick={(e) => { sfx.star(); burst(e.currentTarget, { count: 16, power: 8, shapes: ['star'] }); say({ en: w.en }, { he: w.he }); }}
+              onClick={(e) => { sfx.star(); burst(e.currentTarget, { count: 16, power: 8, shapes: ['star'] }); say({ en: w.en }, { he: spoken(w) }); }}
             >
               <Pic name={w.id} />
               <span class="en small" dir="ltr">{w.en}</span>

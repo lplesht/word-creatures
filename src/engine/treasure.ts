@@ -3,7 +3,7 @@ export type Slot = 'head' | 'face' | 'sky' | 'left' | 'right';
 export interface Treasure { id: string; slot: Slot; he: string }
 
 export const TREASURES: Treasure[] = [
-  { id: 'ribbon', slot: 'head', he: 'סרט' },
+  { id: 'ribbon', slot: 'head', he: 'פפיון' },
   { id: 'hat', slot: 'head', he: 'כובע קוסמים' },
   { id: 'crown', slot: 'head', he: 'כתר' },
   { id: 'cap', slot: 'head', he: 'כובע חכמים' },
@@ -19,7 +19,7 @@ export const TREASURES: Treasure[] = [
   { id: 'castle', slot: 'left', he: 'ארמון' },
   { id: 'snowman', slot: 'left', he: 'איש שלג' },
   { id: 'tent', slot: 'left', he: 'אוהל' },
-  { id: 'tulip', slot: 'right', he: 'צבעוני' },
+  { id: 'tulip', slot: 'right', he: 'פרח ורוד' },
   { id: 'teddy', slot: 'right', he: 'דובי' },
   { id: 'fountain', slot: 'right', he: 'מזרקה' },
   { id: 'wheel', slot: 'right', he: 'גלגל ענק' },

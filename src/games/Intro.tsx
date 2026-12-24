@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { burst } from '../fx/fx';
 import { Pic } from '../ui/Pic';
 import { say } from '../ui/speech';
-import { byId } from '../words';
+import { byId, spoken } from '../words';
 
 export function Intro({ wordId, onDone }: { wordId: string; onDone(from: Element | null): void }) {
   const word = byId.get(wordId)!;
@@ -11,7 +11,7 @@ export function Intro({ wordId, onDone }: { wordId: string; onDone(from: Element
   const [done, setDone] = useState(false);
   return (
     <div class="turn">
-      <button ref={card} class={`introCard ${done ? 'leave' : ''}`} onClick={() => { setBounce(bounce + 1); say({ en: word.en }, { he: word.he }); }}>
+      <button ref={card} class={`introCard ${done ? 'leave' : ''}`} onClick={() => { setBounce(bounce + 1); say({ en: word.en }, { he: spoken(word) }); }}>
         <div class="rays" />
         <span class="ribbon">מילה חדשה</span>
         <span key={bounce} class="jelly"><Pic name={word.id} class="huge" /></span>

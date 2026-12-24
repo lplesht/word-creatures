@@ -3,8 +3,8 @@ import { shuffle } from '../engine/random';
 import { burst } from '../fx/fx';
 import { sfx } from '../fx/sfx';
 import { Pic } from '../ui/Pic';
-import { say } from '../ui/speech';
-import { byId } from '../words';
+import { say, sayAfter } from '../ui/speech';
+import { byId, spoken } from '../words';
 
 interface Props {
   wordIds: string[];
@@ -29,7 +29,8 @@ export function Memory({ wordIds, onPair, onDone, onTap }: Props) {
     if (open.length === 2 || open.includes(i) || found.includes(card.id)) return;
     onTap();
     sfx.flip();
-    say({ en: byId.get(card.id)!.en });
+    // A picture is silent, so matching takes knowing the word and not only comparing two sounds.
+    if (card.face === 'sound') say({ en: byId.get(card.id)!.en });
     const next = [...open, i];
     setOpen(next);
     if (next.length < 2) return;
@@ -40,9 +41,11 @@ export function Memory({ wordIds, onPair, onDone, onTap }: Props) {
       const all = [...found, card.id];
       setFound(all);
       sfx.good(all.length);
+      const word = byId.get(card.id)!;
+      sayAfter(300, { en: word.en }, { he: spoken(word) });
       onPair();
       next.forEach((n) => burst(grid.current?.children[n], { count: 22, power: 9 }));
-      if (all.length === wordIds.length) timer.current = window.setTimeout(() => onDone(grid.current), 900);
+      if (all.length === wordIds.length) timer.current = window.setTimeout(() => onDone(grid.current), 1700);
     }, match ? 600 : 1300);
   }
 

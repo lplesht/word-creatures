@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { inSlot } from '../engine/treasure';
 import { BOSS_AFTER_ROUNDS, bossState, creatureStage, growth, SPECIES, type Species } from '../engine/world';
 import { burst, hearts } from '../fx/fx';
@@ -13,6 +13,7 @@ import { Scene } from './Scene';
 export function EggChoice({ onPick }: { onPick(s: Species): void }) {
   const [chosen, setChosen] = useState<Species | null>(null);
   const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => say({ he: 'מי מחכה לך בביצה? לחצי על ביצה!' }), []);
   return (
     <main class="screen eggChoice">
       <Scene key={chosen ?? 'moss'} species={chosen ?? 'moss'} />
@@ -34,7 +35,7 @@ export function EggChoice({ onPick }: { onPick(s: Species): void }) {
       <button
         class="big go"
         disabled={!chosen}
-        onClick={() => { sfx.win(); burst(grid.current, { count: 60, power: 15 }); say({ he: 'איזה כיף! נשחק ונבקיע את הביצה' }); setTimeout(() => onPick(chosen!), 500); }}
+        onClick={() => { sfx.win(); burst(grid.current, { count: 60, power: 15 }); say({ he: 'בואי נשחק ונראה מי בביצה!' }); setTimeout(() => onPick(chosen!), 500); }}
       >
         {chosen ? 'זאת הביצה שלי!' : 'לחצי על ביצה'}
       </button>
@@ -74,6 +75,7 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
   const [mood, setMood] = useState<Mood>('idle');
   const [word, setWord] = useState<Word | null>(null);
   const calm = useRef(0);
+  const growing = stage === 0 ? 'עוד משחק אחד והביצה נפתחת!' : stage < 4 ? 'לומדים מילים וגדלים!' : 'גדלנו עד הסוף!';
 
   /** Every tap on the creature is a little English lesson. */
   function pet(e: { currentTarget: Element }) {
@@ -106,21 +108,21 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
         </button>
       </div>
 
-      <div class="growthBox">
-        <span>{stage === 0 ? 'משחק אחד והביצה בוקעת!' : stage < 4 ? 'עוד מילים וגדלים!' : 'גדלנו עד הסוף!'}</span>
+      <button class="growthBox" onClick={() => { sfx.tap(); say({ he: growing }); }}>
+        <span>{growing}</span>
         <div class="meter"><i style={{ '--full': stage === 0 ? 0.08 : Math.max(0.05, growth(progress.words)) }} /></div>
-      </div>
+      </button>
 
       <button class="big go play" onClick={onPlay}>משחקים!</button>
       {boss.ready ? (
         <button class="big boss" onClick={onBoss}><Monster size={58} /> מפלצת הבלבולים כאן!</button>
       ) : (
         !boss.beaten && (
-          <div class="bossSoon">
+          <button class="bossSoon" onClick={() => { sfx.tap(); say({ he: boss.roundsLeft === 1 ? 'עוד משחק אחד והמפלצת מגיעה!' : `עוד ${boss.roundsLeft === 2 ? 'שני' : 'שלושה'} משחקים והמפלצת מגיעה!` }); }}>
             <Monster size={40} />
             {Array.from({ length: BOSS_AFTER_ROUNDS }, (_, i) => <i key={i} class={i < BOSS_AFTER_ROUNDS - boss.roundsLeft ? 'on' : ''} />)}
             <span>עד המפלצת</span>
-          </div>
+          </button>
         )
       )}
       <nav>

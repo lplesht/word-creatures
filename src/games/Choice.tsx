@@ -2,24 +2,28 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Turn } from '../engine/round';
 import { sfx } from '../fx/sfx';
 import { Pic } from '../ui/Pic';
-import { say } from '../ui/speech';
-import { byId, type Word } from '../words';
+import { say, sayAfter } from '../ui/speech';
+import { byId, spoken, type Word } from '../words';
 
 export type ChoiceTurn = Extract<Turn, { options: string[] }>;
 
 export const PROMPTS: Record<ChoiceTurn['kind'], string> = {
   hearPick: 'מה שמעת? פוצצי את הבועה!',
-  feed: 'אני רעב! מה ביקשתי?',
-  picToWord: 'איך קוראים לזה באנגלית? הקשיבי ובחרי',
-  heToEn: 'איך אומרים את זה באנגלית?',
-  enToHe: 'מה זה אומר בעברית?',
+  feed: 'אני רעב! הביאי לי',
+  catch: 'תפסי את מה ששמעת!',
+  shadow: 'מצאי את הצל הנכון!',
+  yesNo: 'זה נכון? כן או לא?',
+  picToWord: 'איך קוראים לזה באנגלית? לחצי כדי לשמוע ובחרי',
+  heToEn: 'איך אומרים את זה באנגלית? לחצי כדי לשמוע ובחרי',
+  enToHe: 'מה זה בעברית?',
   firstLetter: 'באיזו אות זה מתחיל?',
   letterCase: 'מצאי את האות הקטנה',
 };
 
 /** What the child hears when the turn opens, and again when she taps the speaker. */
 export function cue(turn: ChoiceTurn, word: Word) {
-  if (turn.kind === 'heToEn') return [{ he: word.he }];
+  if (turn.kind === 'heToEn') return [{ he: spoken(word) }];
+  if (turn.kind === 'yesNo') return [{ en: byId.get(turn.said!)!.en }];
   if (turn.kind === 'picToWord') return [];
   if (turn.kind === 'letterCase') return [{ en: `${word.en[0]}.` }, { en: word.en }];
   return [{ en: word.en }];
@@ -56,13 +60,13 @@ export function Choice({ turn, onFirstTry, onRight, onWrong, onSolved, onTap }: 
     if (option === answer) {
       setSolved(true);
       onRight(options.current?.querySelector(`[data-option="${option}"]`) ?? null, first);
-      say({ en: word.en }, { he: word.he });
-      timer.current = window.setTimeout(onSolved, 1900);
+      sayAfter(320, { en: word.en }, { he: spoken(word) });
+      timer.current = window.setTimeout(onSolved, 2700);
     } else {
       setWrong([...wrong, option]);
       setPicked(null);
       onWrong();
-      say({ he: 'כמעט! ננסי שוב' }, ...cue(turn, word));
+      sayAfter(280, { he: 'כמעט! נסי שוב' }, ...cue(turn, word));
     }
   }
 
@@ -82,6 +86,9 @@ export function Choice({ turn, onFirstTry, onRight, onWrong, onSolved, onTap }: 
           <span class="en small" dir="ltr">{other!.en}</span>
         </button>
       );
+    }
+    if (turn.kind === 'yesNo') {
+      return <button {...props} class={`${props.class} ${option}`} onClick={() => choose(option)}>{option === 'yes' ? 'כן' : 'לא'}</button>;
     }
     return (
       <button {...props} aria-label={letters ? option : turn.kind === 'enToHe' ? other!.he : other!.en} onClick={() => choose(option)}>
@@ -103,8 +110,8 @@ export function Choice({ turn, onFirstTry, onRight, onWrong, onSolved, onTap }: 
           <p class="learned" role="status"><Pic name={word.id} /><span class="en" dir="ltr">{word.en}</span><span class="hebrew">{word.he}</span></p>
         ) : (
           <>
-        {(turn.kind === 'picToWord' || turn.kind === 'firstLetter') && <Pic name={word.id} class="hero" />}
-        {turn.kind === 'heToEn' && <span class="sign hebrew">{word.he}</span>}
+        {(turn.kind === 'picToWord' || turn.kind === 'firstLetter' || turn.kind === 'yesNo') && <Pic name={word.id} class="hero" />}
+        {turn.kind === 'heToEn' && <><Pic name={word.id} class="beside" /><span class="sign hebrew">{word.he}</span></>}
         {turn.kind === 'enToHe' && <span class="sign en" dir="ltr">{word.en}</span>}
         {turn.kind === 'letterCase' && (
           <span class="bigLetter" dir="ltr"><span class="letter">{word.en[0].toUpperCase()}</span><Pic name={word.id} /></span>
@@ -117,7 +124,7 @@ export function Choice({ turn, onFirstTry, onRight, onWrong, onSolved, onTap }: 
       </div>
       <div class={`options n${turn.options.length}${letters ? ' blocks' : ''}`} ref={options}>{turn.options.map(card)}</div>
       {soundCards && (
-        <button class="big go" disabled={!picked || solved} onClick={() => choose(picked!)}>זה!</button>
+        <button class="big go" disabled={!picked || solved} onClick={() => choose(picked!)}>בחרתי!</button>
       )}
     </div>
   );

@@ -3,14 +3,14 @@ import { localDate } from '../shared/stats.mjs';
 import { buildBossRound, buildRound, type Turn } from './engine/round';
 import { answer, introduce } from './engine/srs';
 import { toggleTreasure, treasureOrder } from './engine/treasure';
-import { creatureStage, weekStart } from './engine/world';
+import { creatureStage, growth, weekStart } from './engine/world';
 import { sfx, unlockSfx } from './fx/sfx';
 import { Round, type Tally } from './games/Round';
 import { Dashboard } from './parent/Dashboard';
 import { store } from './store';
 import type { Profile, Progress } from './store/types';
 import { Login } from './ui/Login';
-import { unlockSpeech } from './ui/speech';
+import { say, unlockSpeech } from './ui/speech';
 import { WORDS } from './words';
 import { Album, hasSticker } from './world/Album';
 import { Finale, type Prize } from './world/Finale';
@@ -33,7 +33,7 @@ export function App() {
   const [starting, setStarting] = useState(true);
   // The latest progress, readable from callbacks that fire between renders.
   const data = useRef<Progress | null>(null);
-  const before = useRef({ stage: 0, stickers: new Set<string>() });
+  const before = useRef({ stage: 0, growth: 0, stickers: new Set<string>() });
 
   const update = (next: Progress) => {
     data.current = next;
@@ -43,7 +43,10 @@ export function App() {
   async function enter(p: Profile) {
     setProfile(p);
     setView({ name: 'home' });
-    if (p.role === 'child') update(await store.load(p.uid));
+    if (p.role !== 'child') return;
+    const loaded = await store.load(p.uid);
+    update(loaded);
+    if (loaded.world.species) say({ he: `שלום ${p.firstName}! בואי נשחק!` });
   }
 
   // One listener for the whole app: any tap unlocks sound, and every button answers with a click.
@@ -97,7 +100,7 @@ export function App() {
     const p = data.current!;
     const turns = (boss ? buildBossRound : buildRound)(WORDS, p.words, localDate());
     if (!turns.length) return;
-    before.current = { stage: stageOf(p), stickers: new Set(stickersOf(p)) };
+    before.current = { stage: stageOf(p), growth: growth(p.words), stickers: new Set(stickersOf(p)) };
     const now = Date.now();
     setView({ name: 'round', turns, boss, id: String(now), start: now });
   }
@@ -121,7 +124,7 @@ export function App() {
     store.saveWorld(uid, next.world);
     update(next);
     const stickers = stickersOf(next).filter((id) => !before.current.stickers.has(id));
-    setView({ name: 'end', boss: v.boss, from: before.current.stage, to: stageOf(next), stickers, stars: tally.turns, treasure });
+    setView({ name: 'end', boss: v.boss, from: before.current.stage, to: stageOf(next), stickers, stars: tally.turns, treasure, growth: [stageOf(next) > before.current.stage && before.current.stage ? 0 : before.current.growth, growth(next.words)] });
   }
 
   if (view.name === 'round') {

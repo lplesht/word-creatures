@@ -16,15 +16,29 @@ function utter(text: string, lang: 'en-US' | 'he-IL') {
   synth?.speak(u);
 }
 
-export function say(...parts: { en?: string; he?: string }[]) {
+type Part = { en?: string; he?: string };
+let unlocked = false;
+let waiting: Part[] = [];
+let timer = 0;
+
+/** Speaks after a short sound effect, so that they do not cover each other. */
+export function sayAfter(ms: number, ...parts: Part[]) {
+  clearTimeout(timer);
+  timer = window.setTimeout(() => say(...parts), ms);
+}
+
+export function say(...parts: Part[]) {
   if (!synth) return;
+  clearTimeout(timer);
+  // Before the first tap iOS would drop this. It is spoken at that tap, unless the tap itself says something.
+  if (!unlocked) return void (waiting = parts);
   synth.cancel();
   for (const p of parts) p.en ? utter(p.en, 'en-US') : p.he && utter(p.he, 'he-IL');
 }
 
-let unlocked = false;
 export function unlockSpeech() {
   if (unlocked || !synth) return;
   unlocked = true;
   utter(' ', 'en-US');
+  if (waiting.length) sayAfter(150, ...waiting);
 }

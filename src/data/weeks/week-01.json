@@ -10,5 +10,5 @@
   {"id":"ball","en":"ball","he":"כדור","emoji":"⚽","category":"thing"},
   {"id":"car","en":"car","he":"מכונית","emoji":"🚗","category":"thing"},
   {"id":"house","en":"house","he":"בית","emoji":"🏠","category":"thing"},
-  {"id":"book","en":"book","he":"ספר","emoji":"📖","category":"thing"}
+  {"id":"book","en":"book","he":"ספר","heSay":"סֵפֶר","emoji":"📖","category":"thing"}
 ]
