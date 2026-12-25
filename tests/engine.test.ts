@@ -9,9 +9,11 @@ import { placeAnswer } from '../src/engine/distractors';
 import { bringBack, buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from '../src/engine/round';
 import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
 import { buy, coins, FASHION, fashionById } from '../src/engine/fashion';
-import { inSlot, toggleTreasure, TREASURES, treasureOrder } from '../src/engine/treasure';
-import { bossState, creatureStage, growth } from '../src/engine/world';
-import { WORDS } from '../src/words';
+import { inSlot, openTreasures, toggleTreasure, TREASURES, treasureOrder, treasuresFound } from '../src/engine/treasure';
+import { allLearned, bossState, creatureStage, growth, legacyStage, stageOf, weeklyStart } from '../src/engine/world';
+import { nextTuesday, openWords, WEEKS, weekRelease, WORDS } from '../src/words';
+import { openFashion } from '../src/engine/fashion';
+import { NEW_WORDS } from '../src/world/Home';
 
 const today = '2026-01-04';
 const seeded = (seed: number) => () => ((seed = (seed * 48271) % 2147483647) - 1) / 2147483646;
@@ -155,7 +157,7 @@ describe('rewards', () => {
   });
   it('moves the growth meter with every right answer', () => {
     const s = introduce(today);
-    expect(growth({ a: answer(answer(s, true, today), true, today) })).toBeGreaterThan(growth({ a: answer(s, true, today) }));
+    expect(growth({ dog: answer(answer(s, true, today), true, today) }, today)).toBeGreaterThan(growth({ dog: answer(s, true, today) }, today));
   });
   it('keeps the rounds towards the boss when a new week starts', () => {
     const played = (start: number, date: string, boss = false) => ({ id: `${start}`, start, date, activeSec: 1, turns: 1, correct: 1, done: true, boss });
@@ -164,11 +166,129 @@ describe('rewards', () => {
     expect(bossState([...two, played(3, today, true)], undefined, addDays(today, 7)).roundsLeft).toBe(3);
   });
   it('fills the growth meter exactly when the creature grows', () => {
-    const stats = (peaks: number[]) => Object.fromEntries(peaks.map((peak, i) => [`w${i}`, { ...introduce(today), box: peak, peak }]));
-    expect(growth(stats([4, 4, 4, 3]))).toBeCloseTo(15 / 16);
-    expect(creatureStage(stats([4, 4, 4, 3]), 1)).toBe(1);
-    expect(creatureStage(stats([4, 4, 4, 4]), 1)).toBe(2);
-    expect(growth(stats([4, 4, 4, 4]))).toBeCloseTo(4 / 12);
+    const [week1] = WEEKS;
+    const stats = (peaks: number[]) => Object.fromEntries(peaks.map((peak, i) => [week1[i].id, { ...introduce(today), box: peak, peak }]));
+    const almost = stats([...week1.slice(1).map(() => 4), 3]);
+    expect(growth(almost, today)).toBeCloseTo((week1.length * 4 - 1) / (week1.length * 4));
+    expect(creatureStage(almost, 1)).toBe(1);
+    const learned = stats(week1.map(() => 4));
+    expect(creatureStage(learned, 1)).toBe(2);
+    expect(growth(learned, today)).toBe(1);
+  });
+});
+
+/** A child's saved words: every word of the given weeks learned (box 4), and `extra` more words of the next week. */
+function learnedWeeks(weeks: number, extra = 0, peak = 4) {
+  const words = [...WEEKS.slice(0, weeks).flat(), ...(WEEKS[weeks] ?? []).slice(0, extra)];
+  return Object.fromEntries(words.map((w) => [w.id, { ...introduce(today), box: peak, peak, correct: 5 }]));
+}
+
+describe('weeks', () => {
+  it('opens a new week every Tuesday', () => {
+    expect(weekRelease(1)).toBe('2026-12-22');
+    expect(weekRelease(2)).toBe('2026-12-29');
+    expect(new Date(`${weekRelease(3)}T12:00:00`).getDay()).toBe(2);
+    expect(openWords('2026-12-25').map((w) => w.id)).toEqual(WEEKS[0].map((w) => w.id));
+    expect(openWords('2026-12-28')).toHaveLength(WEEKS[0].length);
+    expect(openWords('2026-12-29')).toHaveLength(WEEKS[0].length + 5);
+    // Words played before the first Tuesday are open too.
+    expect(openWords('2026-12-01')).toHaveLength(WEEKS[0].length);
+    expect(nextTuesday('2026-12-25')).toBe('2026-12-29');
+    expect(nextTuesday('2026-12-28')).toBe('2026-12-29');
+    expect(nextTuesday('2026-12-29')).toBe('2027-01-05');
+  });
+  it('has 5 new words, shop items and treasures in every week after the first', () => {
+    WEEKS.slice(1).forEach((words, i) => {
+      expect(words).toHaveLength(5);
+      expect(FASHION.filter((f) => f.week === i + 2).length).toBeGreaterThan(0);
+      expect(TREASURES.filter((t) => t.week === i + 2).length).toBeGreaterThan(0);
+    });
+  });
+  it('puts new things in the shop on their Tuesday', () => {
+    const before = openFashion('2026-12-28').map((f) => f.id);
+    expect(before).toEqual(FASHION.filter((f) => !f.week).map((f) => f.id));
+    expect(openFashion('2026-12-29').length).toBeGreaterThan(before.length);
+    // What was bought stays paid for, whatever the day.
+    expect(coins([{ id: '1', start: 1, date: today, activeSec: 1, turns: 100, correct: 1, done: true, boss: false }], { bought: ['starband'] })).toBe(100 - fashionById.get('starband')!.price);
+  });
+  it('grows the creature one stage for every learned week', () => {
+    expect(creatureStage({}, 0)).toBe(0);
+    expect(creatureStage({}, 1)).toBe(1);
+    expect(creatureStage(learnedWeeks(0, 0), 3)).toBe(1);
+    expect(creatureStage(learnedWeeks(1, 4), 9)).toBe(2);
+    expect(creatureStage(learnedWeeks(2), 9)).toBe(3);
+    expect(creatureStage(learnedWeeks(3), 9)).toBe(4);
+    // A sticker is not enough: every word of the week must be learned.
+    expect(creatureStage(learnedWeeks(1, 0, 3), 9)).toBe(1);
+  });
+  it('says new words come on Tuesday only when every open word is learned', () => {
+    expect(allLearned(learnedWeeks(1), '2026-12-28')).toBe(true);
+    expect(allLearned(learnedWeeks(1), '2026-12-29')).toBe(false);
+    expect(allLearned(learnedWeeks(1, 4), '2026-12-29')).toBe(false);
+    expect(allLearned(learnedWeeks(2), '2026-12-29')).toBe(true);
+    // A new week starts the meter again from where the new words are.
+    expect(growth(learnedWeeks(1), '2026-12-29')).toBe(0);
+    expect(growth(learnedWeeks(1, 2), '2026-12-29')).toBeCloseTo(2 / 5);
+  });
+});
+
+describe('progress saved before weekly stages', () => {
+  const played = (n: number, date = '2026-12-23') => Array.from({ length: n }, (_, i) => ({ id: `${i}`, start: i + 1, date, activeSec: 60, turns: 14, correct: 12, done: true, boss: false }));
+  it('never makes a creature smaller than it was', () => {
+    for (let mastered = 0; mastered <= WEEKS[0].length; mastered++) {
+      const words = Object.fromEntries(WEEKS[0].slice(0, mastered).map((w) => [w.id, { ...introduce(today), box: 4, peak: 4 }]));
+      for (const rounds of [0, 1, 5]) {
+        const old = legacyStage(words, rounds);
+        const saved = { words, sessions: played(rounds), world: { species: 'fluff' as const } };
+        // Just loaded, before or after the start was saved, and when it could not be read.
+        expect(stageOf(saved)).toBe(old);
+        expect(stageOf({ ...saved, weekly: weeklyStart(words, rounds) })).toBe(old);
+        expect(stageOf({ ...saved, weekly: null })).toBe(old);
+      }
+    }
+  });
+  it('keeps growing every week from where it was', () => {
+    // Four words learned: the old creature had grown once; learning week 1 grows it again.
+    const four = Object.fromEntries(WEEKS[0].slice(0, 4).map((w) => [w.id, { ...introduce(today), box: 4, peak: 4 }]));
+    const weekly = weeklyStart(four, 5);
+    expect(weekly.stageBonus).toBe(1);
+    const sessions = played(5);
+    expect(stageOf({ words: four, sessions, world: {}, weekly })).toBe(2);
+    expect(stageOf({ words: learnedWeeks(1), sessions, world: {}, weekly })).toBe(3);
+    expect(stageOf({ words: learnedWeeks(2), sessions, world: {}, weekly })).toBe(4);
+    expect(stageOf({ words: learnedWeeks(3), sessions, world: {}, weekly })).toBe(4);
+  });
+  it('keeps every treasure already found, in the same order', () => {
+    // The order before weekly treasures, copied from the old code.
+    function oldOrder(uid: string) {
+      let seed = 7;
+      for (const c of uid) seed = (seed * 31 + c.charCodeAt(0)) % 2147483647;
+      const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+      const list = TREASURES.filter((t) => !t.week);
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      const first = list.findIndex((t) => t.slot === 'head');
+      return [list[first], ...list.filter((_, i) => i !== first)];
+    }
+    for (const uid of ['u-1', 'u-d7a0d7a0', 'AbC123xyz', 'Zq9']) {
+      const old = oldOrder(uid);
+      expect(old).toHaveLength(21);
+      expect(treasureOrder(uid).slice(0, old.length)).toEqual(old);
+      for (const rounds of [0, 1, 7, 21, 30]) expect(treasuresFound(uid, played(rounds))).toEqual(old.slice(0, rounds));
+    }
+  });
+  it('brings new treasures in chests after their Tuesday', () => {
+    const before = played(30, '2026-12-27');
+    const after = [...before, ...played(2, '2026-12-29').map((s, i) => ({ ...s, id: `n${i}`, start: 100 + i }))];
+    const found = treasuresFound('u-1', after);
+    expect(found).toHaveLength(23);
+    expect(found.slice(21).every((t) => t.week === 2)).toBe(true);
+    // Rounds not finished open no chest.
+    expect(treasuresFound('u-1', [...before, { ...after[30], done: false }])).toHaveLength(21);
+    expect(openTreasures('2026-12-28')).toHaveLength(21);
+    expect(openTreasures('2026-12-29').length).toBeGreaterThan(21);
   });
 });
 
@@ -227,7 +347,7 @@ describe('the recorded voice', () => {
   const recorded = new Set(Object.keys(voice).map(letters));
 
   it('has every item and instruction', () => {
-    const texts = [...FASHION, ...TREASURES].map((x) => x.he).concat(Object.values(PROMPTS), Object.values(DRESSING), SHELVES.map(([, he]) => he));
+    const texts = [...FASHION, ...TREASURES].map((x) => x.he).concat(Object.values(PROMPTS), Object.values(DRESSING), SHELVES.map(([, he]) => he), NEW_WORDS, 'אוצרות חדשים יגיעו ביום שלישי הקרוב!');
     expect(texts.filter((t) => !recorded.has(letters(t)))).toEqual([]);
   });
 

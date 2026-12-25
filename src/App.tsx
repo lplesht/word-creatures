@@ -3,8 +3,8 @@ import { localDate } from '../shared/stats.mjs';
 import { buildBossRound, buildRound, type Turn } from './engine/round';
 import { answer, introduce } from './engine/srs';
 import { buy, coins, fashionById } from './engine/fashion';
-import { inSlot, toggleTreasure, treasureOrder } from './engine/treasure';
-import { creatureStage, growth, weekStart } from './engine/world';
+import { inSlot, toggleTreasure, treasuresFound } from './engine/treasure';
+import { allLearned, growth, stageOf, weekStart, weeklyStart } from './engine/world';
 import { sfx, unlockSfx } from './fx/sfx';
 import { Round, type Tally } from './games/Round';
 import { Dashboard } from './parent/Dashboard';
@@ -12,7 +12,7 @@ import { store } from './store';
 import type { Profile, Progress } from './store/types';
 import { Login } from './ui/Login';
 import { say, unlockSpeech } from './ui/speech';
-import { WORDS } from './words';
+import { openWords, WORDS } from './words';
 import { Album, hasSticker } from './world/Album';
 import { Finale, type Prize } from './world/Finale';
 import { EggChoice, Home } from './world/Home';
@@ -48,6 +48,11 @@ export function App() {
     setView({ name: 'home' });
     if (p.role !== 'child') return;
     const loaded = await store.load(p.uid);
+    // Once per child, when weekly stages begin: a creature that already grew keeps its size. It goes in a document of its own.
+    if (loaded.weekly === undefined) {
+      loaded.weekly = weeklyStart(loaded.words, loaded.sessions.filter((s) => s.done).length);
+      store.saveWeekly(p.uid, loaded.weekly);
+    }
     update(loaded);
     if (loaded.world.species) say({ he: 'שלום! בואי נשחק!' });
   }
@@ -84,7 +89,6 @@ export function App() {
   if (!progress) return <Loading />;
 
   const uid = profile.uid;
-  const stageOf = (p: Progress) => creatureStage(p.words, p.sessions.filter((s) => s.done).length);
   const stickersOf = (p: Progress) => WORDS.filter((w) => hasSticker(p.words[w.id])).map((w) => w.id);
 
   if (!progress.world.species) {
@@ -101,7 +105,7 @@ export function App() {
 
   function start(boss: boolean) {
     const p = data.current!;
-    const turns = (boss ? buildBossRound : buildRound)(WORDS, p.words, localDate());
+    const turns = (boss ? buildBossRound : buildRound)(openWords(), p.words, localDate());
     if (!turns.length) return;
     before.current = { stage: stageOf(p), growth: growth(p.words), stickers: new Set(stickersOf(p)) };
     const now = Date.now();
@@ -119,8 +123,8 @@ export function App() {
     const next = { ...p, sessions: [...p.sessions.filter((s) => s.id !== v.id), session] };
     store.saveSession(uid, session);
     if (!tally.done) return update(next);
-    const rounds = next.sessions.filter((s) => s.done).length;
-    const treasure = treasureOrder(uid)[rounds - 1];
+    const found = treasuresFound(uid, next.sessions);
+    const treasure = found.length > treasuresFound(uid, p.sessions).length ? found[found.length - 1] : undefined;
     next.world = { ...p.world };
     if (v.boss) next.world.lastBossWeek = weekStart();
     // A new treasure goes on by itself, but never takes off something she bought.
@@ -128,7 +132,7 @@ export function App() {
     store.saveWorld(uid, next.world);
     update(next);
     const stickers = stickersOf(next).filter((id) => !before.current.stickers.has(id));
-    setView({ name: 'end', boss: v.boss, from: before.current.stage, to: stageOf(next), stickers, stars: tally.turns, bonus: tally.bonus, treasure, growth: [stageOf(next) > before.current.stage && before.current.stage ? 0 : before.current.growth, growth(next.words)] });
+    setView({ name: 'end', boss: v.boss, from: before.current.stage, to: stageOf(next), stickers, stars: tally.turns, bonus: tally.bonus, treasure, growth: [stageOf(next) > before.current.stage && before.current.stage ? 0 : before.current.growth, growth(next.words)], learned: allLearned(next.words) });
   }
 
   if (view.name === 'round') {
@@ -154,7 +158,7 @@ export function App() {
   if (view.name === 'treasures') {
     return (
       <Treasures
-        owned={treasureOrder(uid).slice(0, progress.sessions.filter((s) => s.done).length)}
+        owned={treasuresFound(uid, progress.sessions)}
         wearing={progress.world.wearing ?? []}
         species={species}
         stage={stageOf(progress)}

@@ -3,7 +3,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, type User } from 'firebas
 import { collection, doc, getDoc, getDocs, initializeFirestore, persistentLocalCache, query, setDoc, where } from 'firebase/firestore';
 import { nameToEmail, passwordFor } from '../../shared/family.mjs';
 import type { WordStat } from '../engine/srs';
-import type { Profile, Session, Store, World } from './types';
+import type { Profile, Session, Store, WeeklyStart, World } from './types';
 
 export function firebaseStore(config: FirebaseOptions): Store {
   const app = initializeApp(config);
@@ -39,20 +39,24 @@ export function firebaseStore(config: FirebaseOptions): Store {
     },
     signOut: () => signOut(auth),
     async load(uid) {
-      const [words, sessions, world] = await Promise.all([
+      const [words, sessions, world, weekly] = await Promise.all([
         getDocs(collection(db, 'users', uid, 'words')),
         getDocs(collection(db, 'users', uid, 'sessions')),
         getDoc(doc(db, 'users', uid, 'state', 'world')),
+        // Offline on a phone that never read it, this fails; that must not stop the game from opening.
+        getDoc(doc(db, 'users', uid, 'state', 'weekly')).then((d) => (d.data() as WeeklyStart | undefined), () => null),
       ]);
       return {
         words: Object.fromEntries(words.docs.map((d) => [d.id, d.data() as WordStat])),
         sessions: sessions.docs.map((d) => d.data() as Session),
         world: (world.data() ?? {}) as World,
+        weekly,
       };
     },
     saveWord: (uid, id, stat) => save(['users', uid, 'words', id], stat),
     saveSession: (uid, s) => save(['users', uid, 'sessions', s.id], s),
     saveWorld: (uid, world) => save(['users', uid, 'state', 'world'], world),
+    saveWeekly: (uid, weekly) => save(['users', uid, 'state', 'weekly'], weekly),
     async children() {
       const snap = await getDocs(query(collection(db, 'users'), where('role', '==', 'child')));
       return snap.docs.map((d) => ({ uid: d.id, ...(d.data() as Omit<Profile, 'uid'>) }));

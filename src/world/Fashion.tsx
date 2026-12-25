@@ -153,6 +153,8 @@ const POLISH: Record<string, string[]> = {
   nailspurple: ['#8b3fe8', '#8b3fe8', '#8b3fe8'],
   nailsrainbow: ['#ff5f7f', '#ffcf3a', '#3fb8ff'],
   nailsglitter: ['#ffd24a', '#ff9be0', '#ffd24a'],
+  nailsblue: ['#4fc8ff', '#4fc8ff', '#4fc8ff'],
+  nailsgold: ['#ffe27a', '#f2a11f', '#ffe27a'],
 };
 const Nail = ({ x, y, turn, fill, glitter }: { x: number; y: number; turn: number; fill: string; glitter: boolean }) => (
   <g transform={`translate(${x} ${y}) rotate(${turn})`}>
@@ -175,12 +177,14 @@ export function FootNails({ item }: { item?: string }) {
 }
 
 export function Shoes({ item, id }: { item?: string; id: string }) {
-  if (item !== 'glittershoes') return null;
+  if (item !== 'glittershoes' && item !== 'rainbowshoes') return null;
+  const rainbow = item === 'rainbowshoes';
+  const line = rainbow ? '#8d4fe0' : '#c92a78';
   return (
     <Mirror>
-      <path d="M80 226q18-7 36 2 4 14-4 20H82q-12-1-11-10 1-8 9-12z" fill={url(id, 'pink')} stroke="#c92a78" stroke-width="2" />
-      <path d="M71 243q22 5 43 0 0 7-5 8H79q-8-1-8-8z" fill="#fff" stroke="#c92a78" stroke-width="1.5" />
-      <g transform="translate(94 230)"><path d={heart(0.65)} fill={GOLD} /></g>
+      <path d="M80 226q18-7 36 2 4 14-4 20H82q-12-1-11-10 1-8 9-12z" fill={url(id, rainbow ? 'rain' : 'pink')} stroke={line} stroke-width="2" />
+      <path d="M71 243q22 5 43 0 0 7-5 8H79q-8-1-8-8z" fill="#fff" stroke={line} stroke-width="1.5" />
+      {rainbow ? <Star x={94} y={231} r={7} fill="#fff" /> : <g transform="translate(94 230)"><path d={heart(0.65)} fill={GOLD} /></g>}
       <Glint x={81} y={236} r={5} /><Glint x={106} y={238} r={5} wait={0.8} />
     </Mirror>
   );
@@ -188,6 +192,15 @@ export function Shoes({ item, id }: { item?: string; id: string }) {
 
 export function Neck({ item, id }: { item?: string; id: string }) {
   if (item === 'pearls') return <g>{[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => <circle key={i} cx={120 + i * 7.6} cy={183 - i * i * 0.85} r="5" fill={url(id, 'pearl')} stroke="#c99abb" stroke-width=".8" />)}</g>;
+  if (item === 'heartnecklace') {
+    return (
+      <g>
+        <path d="M88 168q32 24 64 0" stroke={GOLD} stroke-width="4" fill="none" stroke-linecap="round" />
+        <g transform="translate(120 193)"><path d={heart(1.25)} fill={url(id, 'pink')} stroke="#c92a78" stroke-width="2" /><ellipse cx="-6" cy="-5" rx="2.6" ry="1.6" fill="#fff" opacity=".9" /></g>
+        <Glint x={128} y={186} r={7} />
+      </g>
+    );
+  }
   if (item === 'gemnecklace') {
     return (
       <g>
@@ -201,11 +214,18 @@ export function Neck({ item, id }: { item?: string; id: string }) {
 }
 
 export function Bag({ item, id }: { item?: string; id: string }) {
-  if (item !== 'heartbag') return null;
+  if (item !== 'heartbag' && item !== 'starbag') return null;
   return (
     <g>
       <path d="M94 168Q140 182 172 204" stroke={DARK_GOLD} stroke-width="5" fill="none" /><path d="M94 168Q140 182 172 204" stroke={GOLD} stroke-width="3" fill="none" stroke-dasharray="4 3" />
-      <g transform="translate(174 214) rotate(-8)"><path d={heart(1.65)} fill={url(id, 'pink')} stroke="#c92a78" stroke-width="2.5" /><path d="M-11-9q4-5 8-1" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" /><circle cy="-2" r="3.5" fill={GOLD} /></g>
+      {item === 'heartbag' ? (
+        <g transform="translate(174 214) rotate(-8)"><path d={heart(1.65)} fill={url(id, 'pink')} stroke="#c92a78" stroke-width="2.5" /><path d="M-11-9q4-5 8-1" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" /><circle cy="-2" r="3.5" fill={GOLD} /></g>
+      ) : (
+        <g transform="translate(174 216) rotate(-8)">
+          <path d="M0-14l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z" transform="scale(1.7)" fill={url(id, 'violet')} stroke="#5a2a9c" stroke-width="1.4" stroke-linejoin="round" />
+          <circle cy="-1" r="3.5" fill={GOLD} /><Glint x={-7} y={-9} r={6} />
+        </g>
+      )}
     </g>
   );
 }
@@ -216,6 +236,14 @@ export function HeadPiece({ item, id }: { item?: string; id: string }) {
       <g>
         <path d="M62 72Q120 18 178 72" stroke="#c92a78" stroke-width="11" fill="none" stroke-linecap="round" /><path d="M62 72Q120 18 178 72" stroke="#ff7cbb" stroke-width="7" fill="none" stroke-linecap="round" />
         <Mirror><path d="M92 46q-8-10-4-18" stroke="#c92a78" stroke-width="3.5" fill="none" /><g transform="translate(86 20) rotate(-14)"><path d={heart(1.35)} fill={url(id, 'pink')} stroke="#c92a78" stroke-width="2.5" /><ellipse cx="-6" cy="-6" rx="3" ry="2" fill="#fff" opacity=".9" /></g></Mirror>
+      </g>
+    );
+  }
+  if (item === 'starband') {
+    return (
+      <g>
+        <path d="M62 72Q120 18 178 72" stroke="#5a2a9c" stroke-width="11" fill="none" stroke-linecap="round" /><path d="M62 72Q120 18 178 72" stroke="#b48bff" stroke-width="7" fill="none" stroke-linecap="round" />
+        <Star x={91} y={49} r={13} fill={GOLD} shine /><Star x={120} y={41} r={16} fill="#fff6a8" shine /><Star x={149} y={49} r={13} fill={GOLD} shine />
       </g>
     );
   }
@@ -311,6 +339,7 @@ const Mirror2 = ({ children }: { children: ComponentChildren }) => <><g>{childre
 const CROP: Partial<Record<string, string>> = {
   tutu: '40 158 160 84', princess: '36 160 168 92', rainbowdress: '50 160 140 92', jacket: '62 156 116 86', cape: '20 150 200 100', fairywings: '-14 100 268 136',
   heartband: '46 -2 148 92', pearls: '80 158 80 36', heartbag: '146 186 58 54', glittershoes: '66 206 108 60', flowercrown: '42 24 156 66', gemnecklace: '80 160 80 52', tiara: '62 0 116 70',
+  starband: '46 -2 148 92', starbag: '146 186 58 54', heartnecklace: '80 160 80 52', rainbowshoes: '66 206 108 60',
 };
 
 /** The item by itself, for the shop shelf. Polish and make-up come in little pots and tubes. */

@@ -376,7 +376,7 @@ nav .chunk .pic { width: 44px; }
 .wordList .pic { width: 28px; }
 
 @media (max-height: 740px) {
-  .growthBox:has(+ .newStickers) { display: none; }
+  .growthBox:not(.done):has(+ .newStickers) { display: none; }
   nav .chunk { flex-direction: row; gap: 3px; font-size: 1rem; }
   nav .chunk .pic { width: 28px; }
   .mirror { height: 172px; }

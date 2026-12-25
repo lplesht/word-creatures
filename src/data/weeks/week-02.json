@@ -1,0 +1,7 @@
+[
+  {"id":"cow","en":"cow","he":"פרה","emoji":"🐮","category":"animal"},
+  {"id":"tree","en":"tree","he":"עץ","emoji":"🌳","category":"nature"},
+  {"id":"egg","en":"egg","he":"ביצה","heSay":"בֵּיצָה","emoji":"🥚","category":"food"},
+  {"id":"star","en":"star","he":"כוכב","emoji":"⭐","category":"nature"},
+  {"id":"bed","en":"bed","he":"מיטה","emoji":"🛏️","category":"thing"}
+]

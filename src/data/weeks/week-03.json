@@ -1,0 +1,7 @@
+[
+  {"id":"horse","en":"horse","he":"סוס","emoji":"🐴","category":"animal"},
+  {"id":"cake","en":"cake","he":"עוגה","emoji":"🎂","category":"food"},
+  {"id":"moon","en":"moon","he":"ירח","emoji":"🌙","category":"nature"},
+  {"id":"shoe","en":"shoe","he":"נעל","emoji":"👟","category":"thing"},
+  {"id":"chair","en":"chair","he":"כיסא","emoji":"🪑","category":"thing"}
+]

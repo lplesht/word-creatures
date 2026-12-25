@@ -7,9 +7,11 @@ import { Pic } from '../ui/Pic';
 import { say } from '../ui/speech';
 import { byId } from '../words';
 import { Creature, Monster } from './Creature';
+import { NEW_WORDS } from './Home';
 import { Scene } from './Scene';
 
-export interface Prize { boss: boolean; from: number; to: number; stickers: string[]; stars: number; bonus: number; treasure?: Treasure; growth: [from: number, to: number] }
+/** `learned`: every word open so far is learned, so new words come on Tuesday. */
+export interface Prize { boss: boolean; from: number; to: number; stickers: string[]; stars: number; bonus: number; treasure?: Treasure; growth: [from: number, to: number]; learned: boolean }
 interface Props extends Prize { species: Species; wearing?: string[]; onHome(): void; onAgain(): void }
 
 /** Runs a script of delayed steps, and drops what is left when the screen closes. */
@@ -96,7 +98,7 @@ function Chest({ treasure, onNext }: { treasure: Treasure; onNext(): void }) {
   );
 }
 
-function Summary({ boss, stars: turns, bonus, stickers, species, to, wearing, growth, onHome, onAgain }: Props) {
+function Summary({ boss, stars: turns, bonus, stickers, species, to, wearing, growth, learned, onHome, onAgain }: Props) {
   const stars = turns + bonus;
   // The count takes about as long however many there are.
   const pace = Math.min(90, 1500 / stars);
@@ -104,6 +106,7 @@ function Summary({ boss, stars: turns, bonus, stickers, species, to, wearing, gr
   const [full, setFull] = useState(growth[0]);
   const steps: [number, () => void][] = [[200, () => { party(); sfx.win(); }], [500, () => say({ he: boss ? 'ניצחנו! המפלצת רוצה להיות חברה שלנו' : 'כל הכבוד! היית נהדרת!' })]];
   steps.push([1000, () => setFull(growth[1])]);
+  if (learned) steps.push([2600, () => say({ he: NEW_WORDS })]);
   for (let i = 1; i <= stars; i++) steps.push([400 + i * pace, () => { setCount(i); sfx.tap(); }]);
   stickers.forEach((_, i) => steps.push([700 + stars * pace + i * 260, () => sfx.star()]));
   useTimeline(steps, []);
@@ -117,7 +120,9 @@ function Summary({ boss, stars: turns, bonus, stickers, species, to, wearing, gr
       </div>
       <div class="pill big stars"><Pic name="ui/coin" /> <b dir="ltr">{count}</b></div>
       {bonus > 0 && <p class="note">{bonus} מהם על מילים שזכרת!</p>}
-      {growth[1] < 1 && (
+      {learned ? (
+        <div class="growthBox done"><span>{NEW_WORDS}</span></div>
+      ) : growth[1] < 1 && (
         <div class="growthBox">
           <span>לומדים וגדלים!</span>
           <div class="meter"><i style={{ '--full': Math.max(0.05, full) }} /></div>

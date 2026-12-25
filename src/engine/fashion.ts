@@ -1,9 +1,11 @@
 import type { Session, World } from '../store/types';
+import { isOpen } from '../words';
 
 /** The shop. Items are bought with coins and kept for good. The drawings are in src/world/Fashion.tsx. */
 export type FashionSlot = 'outfit' | 'back' | 'shoes' | 'neck' | 'bag' | 'head' | 'nails' | 'cheeks' | 'eyes' | 'lips' | 'stickers';
 export type Shelf = 'clothes' | 'extras' | 'nails' | 'makeup';
-export interface Fashion { id: string; slot: FashionSlot; shelf: Shelf; he: string; price: number }
+/** `week`: the week whose Tuesday brings it to the shop (none: week 1). */
+export interface Fashion { id: string; slot: FashionSlot; shelf: Shelf; he: string; price: number; week?: number }
 
 export const SHELVES: [Shelf, string][] = [['clothes', 'בגדים'], ['extras', 'תכשיטים'], ['nails', 'לק'], ['makeup', 'איפור']];
 
@@ -31,7 +33,16 @@ export const FASHION: Fashion[] = [
   { id: 'starstickers', slot: 'stickers', shelf: 'makeup', he: 'כוכבים לפנים', price: 20 },
   { id: 'eyeshadow', slot: 'eyes', shelf: 'makeup', he: 'צללית נוצצת', price: 34 },
   { id: 'butterfly', slot: 'stickers', shelf: 'makeup', he: 'פרפר לפנים', price: 48 },
+  { id: 'nailsblue', slot: 'nails', shelf: 'nails', he: 'לק תכלת', price: 18, week: 2 },
+  { id: 'starband', slot: 'head', shelf: 'extras', he: 'קשת כוכבים', price: 28, week: 2 },
+  { id: 'starbag', slot: 'bag', shelf: 'extras', he: 'תיק כוכב', price: 36, week: 2 },
+  { id: 'nailsgold', slot: 'nails', shelf: 'nails', he: 'לק זהב', price: 22, week: 3 },
+  { id: 'heartnecklace', slot: 'neck', shelf: 'extras', he: 'שרשרת לב', price: 30, week: 3 },
+  { id: 'rainbowshoes', slot: 'shoes', shelf: 'extras', he: 'נעלי קשת', price: 42, week: 3 },
 ];
+
+/** What is on the shelves on a day. Bought things stay hers whatever the day. */
+export const openFashion = (today?: string) => FASHION.filter((f) => isOpen(f.week, today));
 
 /** What is said while each kind of thing is put on. */
 export const DRESSING: Record<FashionSlot, string> = {

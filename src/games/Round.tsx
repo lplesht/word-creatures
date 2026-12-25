@@ -8,7 +8,7 @@ import { say } from '../ui/speech';
 import { burst, fly } from '../fx/fx';
 import { sfx } from '../fx/sfx';
 import { Scene } from '../world/Scene';
-import { byId, spoken, WORDS } from '../words';
+import { byId, openWords, spoken } from '../words';
 import { Choice, cue, PROMPTS } from './Choice';
 import { Intro } from './Intro';
 import { Memory } from './Memory';
@@ -152,8 +152,9 @@ export function Round({ turns: initial, boss, species, stage, wearing, known, on
   /** Words already seen in this round, for the wrong answers of a retry. */
   function metSoFar() {
     const ids = new Set(turns.slice(0, index + 1).flatMap((t) => ('wordIds' in t ? t.wordIds : 'said' in t ? [t.wordId, t.said!] : [t.wordId])));
-    const met = WORDS.filter((w) => ids.has(w.id));
-    return met.length >= 4 ? met : WORDS;
+    const open = openWords();
+    const met = open.filter((w) => ids.has(w.id));
+    return met.length >= 4 ? met : open;
   }
 
   function firstTry(ok: boolean) {

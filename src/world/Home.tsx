@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { coins, FASHION } from '../engine/fashion';
+import { coins, openFashion } from '../engine/fashion';
 import { inSlot } from '../engine/treasure';
-import { BOSS_AFTER_ROUNDS, bossState, creatureStage, growth, SPECIES, type Species } from '../engine/world';
+import { allLearned, BOSS_AFTER_ROUNDS, bossState, growth, SPECIES, stageOf, type Species } from '../engine/world';
 import { burst, hearts } from '../fx/fx';
 import { restoreSound, sfx } from '../fx/sfx';
 import type { Profile, Progress } from '../store/types';
@@ -56,6 +56,9 @@ export function Decor({ wearing }: { wearing?: string[] }) {
   );
 }
 
+/** Said when all the words open so far are learned. */
+export const NEW_WORDS = 'כל המילים של השבוע נלמדו! מילים חדשות יגיעו ביום שלישי הקרוב!';
+
 interface Props {
   profile: Profile;
   progress: Progress;
@@ -70,17 +73,17 @@ interface Props {
 }
 
 export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, onShop, onSwitch, onDemoCoins }: Props) {
-  const rounds = progress.sessions.filter((s) => s.done).length;
-  const stage = creatureStage(progress.words, rounds);
+  const stage = stageOf(progress);
   const money = coins(progress.sessions, progress.world);
-  const canBuy = FASHION.some((f) => f.price <= money && !progress.world.bought?.includes(f.id));
+  const canBuy = openFashion().some((f) => f.price <= money && !progress.world.bought?.includes(f.id));
   const boss = bossState(progress.sessions, progress.world.lastBossWeek);
   const species = progress.world.species!;
   const known = WORDS.filter((w) => progress.words[w.id]);
   const [mood, setMood] = useState<Mood>('idle');
   const [word, setWord] = useState<Word | null>(null);
   const calm = useRef(0);
-  const growing = stage === 0 ? 'עוד משחק אחד והביצה נפתחת!' : stage < 4 ? 'לומדים מילים וגדלים!' : 'גדלנו עד הסוף!';
+  // When every word of the week is learned she can go on playing, and new words come on Tuesday.
+  const growing = stage === 0 ? 'עוד משחק אחד והביצה נפתחת!' : allLearned(progress.words) ? NEW_WORDS : 'לומדים מילים וגדלים!';
 
   /** Every tap on the creature is a little English lesson. */
   function pet(e: { currentTarget: Element }) {

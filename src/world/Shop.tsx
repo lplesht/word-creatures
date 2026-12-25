@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { DRESSING, FASHION, fashionById, SHELVES, type Shelf } from '../engine/fashion';
+import { DRESSING, fashionById, openFashion, SHELVES, type Shelf } from '../engine/fashion';
 import { toggleTreasure } from '../engine/treasure';
 import type { Species } from '../engine/world';
 import { burst, hearts, party } from '../fx/fx';
@@ -132,7 +132,7 @@ export function Shop({ coins, bought, wearing, species, stage, onBuy, onToggle, 
         ))}
       </div>
       <div class="book shelf" key={shelf}>
-        {FASHION.filter((f) => f.shelf === shelf).map((f, i) => {
+        {openFashion().filter((f) => f.shelf === shelf).map((f, i) => {
           const mine = bought.includes(f.id);
           return (
             <button

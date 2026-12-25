@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { TREASURES, type Treasure } from '../engine/treasure';
+import { openTreasures, type Treasure } from '../engine/treasure';
 import type { Species } from '../engine/world';
 import { burst } from '../fx/fx';
 import { sfx } from '../fx/sfx';
@@ -20,14 +20,17 @@ interface Props {
 
 export function Treasures({ owned, wearing, species, stage, onToggle, onBack }: Props) {
   const [mood, setMood] = useState<Mood>('idle');
-  useEffect(() => say({ he: owned.length ? 'האוצרות שלך!' : 'בסוף כל משחק מחכה תיבת אוצר!' }), []);
+  const total = openTreasures().length;
+  // All found: the next ones come with the new words on Tuesday.
+  const note = owned.length >= total ? 'אוצרות חדשים יגיעו ביום שלישי הקרוב!' : 'בסוף כל משחק מחכה תיבת אוצר!';
+  useEffect(() => say({ he: owned.length && owned.length < total ? 'האוצרות שלך!' : note }), []);
   return (
     <main class="screen">
       <Scene species={species} />
       <header>
         <button class="icon" aria-label="חזרה" onClick={onBack}><b class="arrow" /></button>
         <h1 class="title small">האוצרות שלי</h1>
-        <div class="pill"><b dir="ltr">{owned.length}/{TREASURES.length}</b></div>
+        <div class="pill"><b dir="ltr">{owned.length}/{total}</b></div>
       </header>
       <div class="stage short">
         <Decor wearing={wearing} />
@@ -56,11 +59,11 @@ export function Treasures({ owned, wearing, species, stage, onToggle, onBack }: 
             <Pic name={`treasure/${t.id}`} />
           </button>
         ))}
-        {Array.from({ length: Math.max(0, Math.min(TREASURES.length, Math.ceil((owned.length + 1) / 3) * 3) - owned.length) }, (_, i) => (
+        {Array.from({ length: Math.max(0, Math.min(total, Math.ceil((owned.length + 1) / 3) * 3) - owned.length) }, (_, i) => (
           <div key={`m${i}`} class="sticker missing" style={{ '--i': owned.length + i }}><Pic name="ui/gift" /></div>
         ))}
       </div>
-      <p class="note">בסוף כל משחק מחכה תיבת אוצר!</p>
+      <p class="note">{note}</p>
     </main>
   );
 }

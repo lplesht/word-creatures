@@ -1,28 +1,57 @@
 import { addDays, localDate, MASTERED_BOX } from '../../shared/stats.mjs';
-import type { Session } from '../store/types';
+import type { Progress, Session } from '../store/types';
+import { openWeeks, WEEKS, type Word } from '../words';
 import { isMastered, type WordStat } from './srs';
 
 export const SPECIES = ['fluff', 'drake', 'bubble', 'star', 'owl', 'moss'] as const;
 export type Species = (typeof SPECIES)[number];
 
-/** Mastered words needed for stages 2, 3 and 4. Stage 1 (hatching) comes with the first finished round. */
-export const STAGE_WORDS = [4, 12, 25];
+export const MAX_STAGE = 4;
 
-export function creatureStage(stats: Record<string, WordStat>, roundsDone: number): number {
+/**
+ * One stage a week: the egg hatches with the first finished round, and the creature grows each time
+ * every word of a week is learned (mastered). The drawings end at stage 4.
+ * `stageBonus` keeps a creature that had already grown before weekly stages began from ever getting smaller.
+ */
+export function creatureStage(stats: Record<string, WordStat>, roundsDone: number, stageBonus = 0): number {
   if (roundsDone === 0) return 0;
-  const mastered = Object.values(stats).filter(isMastered).length;
-  return 1 + STAGE_WORDS.filter((n) => mastered >= n).length;
+  return Math.min(MAX_STAGE, 1 + weeksDone(stats) + stageBonus);
 }
 
-/** How full the growth meter is. It fills up a little with every step a word takes, and is full exactly when the creature grows. */
-export function growth(stats: Record<string, WordStat>): number {
+/** The creature's stage from a child's saved progress. */
+export function stageOf(p: Progress): number {
+  const rounds = p.sessions.filter((s) => s.done).length;
+  return creatureStage(p.words, rounds, p.weekly ? p.weekly.stageBonus : weeklyStart(p.words, rounds).stageBonus);
+}
+
+const weekDone = (stats: Record<string, WordStat>, week: Word[]) => week.length > 0 && week.every((w) => stats[w.id] && isMastered(stats[w.id]));
+
+/** Weeks whose words are all learned. A learned word stays learned (`peak`), so this never goes down. */
+export const weeksDone = (stats: Record<string, WordStat>, weeks: Word[][] = WEEKS) => weeks.filter((w) => weekDone(stats, w)).length;
+
+/** Every open week is learned: she can go on playing, and new words come on Tuesday. */
+export const allLearned = (stats: Record<string, WordStat>, today = localDate()) => openWeeks(today).every((w) => weekDone(stats, w));
+
+/** Before weekly stages, the creature grew at 4, 12 and 25 mastered words. Used only to know how big each creature already was. */
+const LEGACY_STAGE_WORDS = [4, 12, 25];
+export function legacyStage(stats: Record<string, WordStat>, roundsDone: number): number {
+  if (roundsDone === 0) return 0;
   const mastered = Object.values(stats).filter(isMastered).length;
-  const goal = STAGE_WORDS.find((n) => n > mastered);
-  if (!goal) return 1;
+  return 1 + LEGACY_STAGE_WORDS.filter((n) => mastered >= n).length;
+}
+
+/** Saved once per child when weekly stages begin: the stages her creature had already grown beyond what her learned weeks give. */
+export function weeklyStart(stats: Record<string, WordStat>, roundsDone: number, today = localDate()) {
+  return { since: today, stageBonus: Math.max(0, legacyStage(stats, roundsDone) - creatureStage(stats, roundsDone)) };
+}
+
+/** How full the growth meter is: the steps taken by the words of the first week not learned yet. Full exactly when the creature grows. */
+export function growth(stats: Record<string, WordStat>, today = localDate()): number {
+  const week = openWeeks(today).find((w) => !weekDone(stats, w));
+  if (!week) return 1;
   // Every right answer adds a little, so the meter moves in every round, not only when a word moves up.
-  const steps = (s: WordStat) => Math.min(s.peak + Math.min(s.correct * 0.1, 0.9), MASTERED_BOX);
-  const best = Object.values(stats).map(steps).sort((a, b) => b - a).slice(0, goal);
-  return best.reduce((sum, n) => sum + n, 0) / (goal * MASTERED_BOX);
+  const steps = (s?: WordStat) => (s ? Math.min(s.peak + Math.min(s.correct * 0.1, 0.9), MASTERED_BOX) : 0);
+  return week.reduce((sum, w) => sum + steps(stats[w.id]), 0) / (week.length * MASTERED_BOX);
 }
 
 /** The week starts on Sunday, as in Israel. */

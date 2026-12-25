@@ -32,6 +32,7 @@ export function localStore(): Store {
     saveWord: (uid, id, stat) => update(uid, (p) => void (p.words[id] = stat)),
     saveSession: (uid, s) => update(uid, (p) => void (p.sessions = [...p.sessions.filter((x) => x.id !== s.id), s])),
     saveWorld: (uid, world) => update(uid, (p) => void (p.world = world)),
+    saveWeekly: (uid, weekly) => update(uid, (p) => void (p.weekly = weekly)),
     children: async () => read<Profile[]>('children', []),
   };
 }
