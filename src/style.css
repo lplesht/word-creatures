@@ -499,13 +499,13 @@ nav .chunk .pic { width: 44px; }
 .wordBars .bar { height: 10px; border-radius: 5px; background: #eef0f4; overflow: hidden; }
 .wordBars .bar i { display: block; height: 100%; border-radius: 5px; min-width: 4px; }
 .wordBars small { color: #888; direction: ltr; min-width: 4.5em; text-align: end; }
-.letters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.letter { position: relative; aspect-ratio: .9; border-radius: 20px; border: 3px solid hsl(var(--hue) 70% 45%); background: linear-gradient(160deg, #fff, hsl(var(--hue) 90% 92%)); box-shadow: 0 4px 0 hsl(var(--hue) 60% 40%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; column-gap: 4px; padding: 4px; color: hsl(var(--hue) 70% 38%); font-weight: 800; line-height: 1; animation: popIn .45s var(--spring) backwards; animation-delay: calc(var(--i) * 30ms); transition: scale .2s var(--spring); }
-.letter:active { scale: .9; }
-.letter .big { font-size: 2.6rem; }
-.letter .small, .letter .pic { display: none; }
-.letter.open .big { font-size: 2rem; }
-.letter.open .small { display: inline; font-size: 2rem; opacity: .8; }
-.letter.open .pic { display: block; width: 42%; flex-basis: 100%; max-width: 42%; margin-top: 4px; }
-.letter.open { animation: flipIn .4s var(--spring); }
+.letters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 12px 10px; }
+.abcCard { position: relative; min-width: 0; aspect-ratio: .85; overflow: hidden; border-radius: 20px; border: 3px solid hsl(var(--hue) 70% 45%); background: linear-gradient(160deg, #fff, hsl(var(--hue) 90% 92%)); box-shadow: 0 4px 0 hsl(var(--hue) 60% 40%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; column-gap: 4px; padding: 4px; color: hsl(var(--hue) 70% 38%); font-weight: 800; line-height: 1; animation: popIn .45s var(--spring) backwards; animation-delay: calc(var(--i) * 30ms); transition: scale .2s var(--spring); }
+.abcCard:active { scale: .9; }
+.abcCard .cap { font-size: 2.5rem; }
+.abcCard .low, .abcCard .pic { display: none; }
+.abcCard.open .cap { font-size: 1.9rem; }
+.abcCard.open .low { display: inline; font-size: 1.9rem; opacity: .8; }
+.abcCard.open .pic { display: block; width: 42%; flex-basis: 100%; max-width: 42%; margin-top: 4px; }
+.abcCard.open { animation: flipIn .4s var(--spring); }
 @keyframes flipIn { from { transform: rotateY(90deg); } }

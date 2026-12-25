@@ -27,7 +27,7 @@ export function Letters({ species, onBack }: { species: Species; onBack(): void 
           return (
             <button
               key={L}
-              class={`letter${open.has(L) ? ' open' : ''}`}
+              class={`abcCard${open.has(L) ? " open" : ""}`}
               style={{ '--i': i, '--hue': `${(i * 47) % 360}` }}
               aria-label={L}
               onClick={(e) => {
@@ -37,8 +37,8 @@ export function Letters({ species, onBack }: { species: Species; onBack(): void 
                 say({ en: L }, ...(example ? [{ en: example.en }] : []));
               }}
             >
-              <span class="big">{L}</span>
-              <span class="small">{L.toLowerCase()}</span>
+              <span class="cap">{L}</span>
+              <span class="low">{L.toLowerCase()}</span>
               {example && <Pic name={example.id} />}
             </button>
           );
