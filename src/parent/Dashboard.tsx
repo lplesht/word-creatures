@@ -1,21 +1,54 @@
 import { useEffect, useState } from 'preact/hooks';
-import { summarize } from '../../shared/stats.mjs';
+import { isStruggling, MASTERED_BOX, summarize } from '../../shared/stats.mjs';
+import { MAX_BOX } from '../engine/srs';
 import { store } from '../store';
 import type { Profile, Progress } from '../store/types';
 import { Pic } from '../ui/Pic';
-import { byId } from '../words';
+import { byId, openWords } from '../words';
+import type { WordStat } from '../engine/srs';
 
-function List({ title, ids }: { title: string; ids: string[] }) {
+type Level = 'hard' | 'learning' | 'known' | 'new';
+const LEVELS: { level: Level; title: string }[] = [
+  { level: 'known', title: 'יודעת טוב' },
+  { level: 'learning', title: 'בלמידה' },
+  { level: 'hard', title: 'מתקשה' },
+  { level: 'new', title: 'עוד לא פגשה' },
+];
+
+export function levelOf(stat: WordStat | undefined): Level {
+  if (!stat) return 'new';
+  if (isStruggling(stat)) return 'hard';
+  return stat.box >= MASTERED_BOX ? 'known' : 'learning';
+}
+
+/** Every word of the open weeks: how well she knows it, hardest first. */
+function WordChart({ words }: { words: Record<string, WordStat> }) {
+  const order: Record<Level, number> = { hard: 0, learning: 1, known: 2, new: 3 };
+  const rows = openWords()
+    .map((w) => ({ w, stat: words[w.id], level: levelOf(words[w.id]) }))
+    .sort((a, b) => order[a.level] - order[b.level] || (a.stat?.box ?? 0) - (b.stat?.box ?? 0));
+  const count = (l: Level) => rows.filter((r) => r.level === l).length;
   return (
-    <details>
-      <summary>{title}: <b>{ids.length}</b></summary>
-      <ul class="wordList">
-        {ids.map((id) => {
-          const w = byId.get(id);
-          return w && <li key={id}><Pic name={w.id} /> <bdi>{w.en}</bdi> · {w.he}</li>;
-        })}
+    <>
+      <div class="levels">
+        {LEVELS.map(({ level, title }) => count(level) > 0 && (
+          <i key={level} class={level} style={{ flexGrow: count(level) }}>{count(level)}</i>
+        ))}
+      </div>
+      <p class="legend">
+        {LEVELS.map(({ level, title }) => <span key={level}><i class={level} />{title} {count(level)}</span>)}
+      </p>
+      <ul class="wordBars">
+        {rows.map(({ w, stat, level }) => (
+          <li key={w.id}>
+            <Pic name={w.id} />
+            <span class="name"><bdi>{w.en}</bdi> · {w.he}</span>
+            <span class="bar"><i class={level} style={{ width: `${((stat?.box ?? 0) / MAX_BOX) * 100}%` }} /></span>
+            <small>{stat ? `✓${stat.correct} ✗${stat.wrong}` : ''}</small>
+          </li>
+        ))}
       </ul>
-    </details>
+    </>
   );
 }
 
@@ -55,9 +88,8 @@ export function Dashboard({ onExit }: { onExit(): void }) {
                 </div>
               ))}
             </div>
-            <List title="מילים ידועות" ids={s.known} />
-            <List title="בלמידה" ids={s.learning} />
-            <List title="מתקשה" ids={s.struggling} />
+            <h4>המילים שלה</h4>
+            <WordChart words={progress.words} />
           </section>
         );
       })}

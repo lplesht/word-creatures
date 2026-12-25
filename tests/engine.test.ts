@@ -364,3 +364,15 @@ describe('the recorded voice', () => {
     expect(texts.filter((t) => !recorded.has(letters(t)))).toEqual([]);
   });
 });
+
+describe('parent word chart', () => {
+  const stat = (box: number, recent: boolean[]) => ({ box, peak: box, due: '2026-12-25', correct: 3, wrong: 1, recent });
+  it('sorts each word into one level', async () => {
+    const { levelOf } = await import('../src/parent/Dashboard');
+    expect(levelOf(undefined)).toBe('new');
+    expect(levelOf(stat(5, [true, true, true]))).toBe('known');
+    expect(levelOf(stat(4, [true, true]))).toBe('known');
+    expect(levelOf(stat(2, [true, true]))).toBe('learning');
+    expect(levelOf(stat(2, [true, false, false]))).toBe('hard');
+  });
+});

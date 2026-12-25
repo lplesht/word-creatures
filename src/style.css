@@ -480,3 +480,21 @@ nav .chunk .pic { width: 44px; }
 @keyframes prize { from { transform: translateY(170px) scale(.15) rotate(-200deg); } }
 @keyframes stick { from { transform: scale(2.6) rotate(30deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.parent h4 { margin: 12px 0 4px; }
+.levels { display: flex; height: 26px; border-radius: 13px; overflow: hidden; gap: 2px; }
+.levels i { display: grid; place-items: center; font-style: normal; font-weight: 700; color: #fff; font-size: .85rem; }
+.levels i, .legend i, .wordBars .bar i { background: var(--level); }
+.parent .known { --level: var(--good); }
+.parent .learning { --level: var(--sun); }
+.parent .hard { --level: var(--go); }
+.parent .new { --level: #c9ccd6; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .85rem; margin: 6px 0; }
+.legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend i { width: 12px; height: 12px; border-radius: 4px; }
+.wordBars { padding: 0; margin: 0; list-style: none; }
+.wordBars li { display: grid; grid-template-columns: 28px minmax(0, 1.3fr) 1fr auto; align-items: center; gap: 8px; padding: 3px 0; font-size: .9rem; }
+.wordBars .pic { width: 28px; }
+.wordBars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wordBars .bar { height: 10px; border-radius: 5px; background: #eef0f4; overflow: hidden; }
+.wordBars .bar i { display: block; height: 100%; border-radius: 5px; min-width: 4px; }
+.wordBars small { color: #888; direction: ltr; min-width: 4.5em; text-align: end; }
