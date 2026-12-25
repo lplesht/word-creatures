@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run tests/engine.test.ts",
+    "test": "vitest run tests/engine.test.ts tests/sfx.test.ts",
     "test:rules": "firebase emulators:exec --only firestore --project demo-word-creatures \"vitest run tests/rules.test.ts\"",
     "validate": "node scripts/validate-words.mjs",
     "art": "node scripts/fetch-art.mjs",

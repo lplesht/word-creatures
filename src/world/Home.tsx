@@ -3,10 +3,10 @@ import { coins, FASHION } from '../engine/fashion';
 import { inSlot } from '../engine/treasure';
 import { BOSS_AFTER_ROUNDS, bossState, creatureStage, growth, SPECIES, type Species } from '../engine/world';
 import { burst, hearts } from '../fx/fx';
-import { sfx } from '../fx/sfx';
+import { restoreSound, sfx } from '../fx/sfx';
 import type { Profile, Progress } from '../store/types';
 import { artUrl, Pic } from '../ui/Pic';
-import { say } from '../ui/speech';
+import { resetSpeech, say } from '../ui/speech';
 import { WORDS, type Word } from '../words';
 import { Creature, Monster, type Mood } from './Creature';
 import { Scene } from './Scene';
@@ -102,6 +102,7 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
       <Scene species={species} />
       <header>
         <div class="pill name">{profile.firstName}</div>
+        <button class="icon soundFix" aria-label="להחזיר את הצליל" onClick={() => { resetSpeech(); restoreSound(); }}><Pic name="ui/speaker" /></button>
         <div class="pill stars"><Pic name="ui/coin" /> <b dir="ltr">{money}</b></div>
       </header>
 

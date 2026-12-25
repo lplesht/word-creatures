@@ -18,12 +18,18 @@ export const letters = (text: string) => text.toLowerCase().replace(/[^a-z\u05d0
 const recordings: Promise<Map<string, string>> = import('../data/voice.json')
   .then((m) => new Map(Object.entries(m.default as Record<string, string>).map(([text, mp3]) => [letters(text), mp3])))
   .catch(() => new Map());
-const decoded = new Map<string, Promise<AudioBuffer>>();
+let decoded = new Map<string, Promise<AudioBuffer>>();
+/** Decoded sound belongs to the context that decoded it, so a new context starts a new cache. */
+let decodedFor: AudioContext | undefined;
 
 async function recording(text: string, ctx: AudioContext): Promise<AudioBuffer | undefined> {
   const key = letters(text);
   const mp3 = (await recordings).get(key);
   if (!mp3) return;
+  if (decodedFor !== ctx) {
+    decoded = new Map();
+    decodedFor = ctx;
+  }
   if (!decoded.has(key)) decoded.set(key, ctx.decodeAudioData(Uint8Array.from(atob(mp3), (c) => c.charCodeAt(0)).buffer));
   return decoded.get(key)!.catch(() => undefined);
 }
@@ -89,9 +95,26 @@ export function say(...parts: Part[]) {
   if (!unlocked) return void (waiting = parts);
   turn++;
   synth?.cancel();
-  playing?.stop();
+  try {
+    playing?.stop();
+  } catch {
+    // Its context may already be closed.
+  }
   playing = undefined;
   void speak(parts, turn);
+}
+
+/** For the sound button: stops whatever is speaking, so the phone's voice starts clean too. */
+export function resetSpeech() {
+  turn++;
+  clearTimeout(timer);
+  synth?.cancel();
+  try {
+    playing?.stop();
+  } catch {
+    // Its context may already be closed.
+  }
+  playing = undefined;
 }
 
 export function unlockSpeech() {
