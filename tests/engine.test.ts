@@ -376,3 +376,13 @@ describe('parent word chart', () => {
     expect(levelOf(stat(2, [true, false, false]))).toBe('hard');
   });
 });
+
+describe('letters page', () => {
+  it('has a recording for every letter', async () => {
+    const { ALPHABET } = await import('../src/world/Letters');
+    const voice = (await import('../src/data/voice.json')).default as Record<string, string>;
+    const keys = new Set(Object.keys(voice).map((t) => t.toLowerCase().replace(/[^a-z]/g, '')));
+    expect(ALPHABET).toHaveLength(26);
+    for (const L of ALPHABET) expect(keys.has(L.toLowerCase())).toBe(true);
+  });
+});

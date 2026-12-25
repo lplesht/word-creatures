@@ -66,13 +66,14 @@ interface Props {
   onBoss(): void;
   onAlbum(): void;
   onTreasures(): void;
+  onLetters(): void;
   onShop(): void;
   onSwitch(): void;
   /** Demo only: opens the shop at once, with coins to spend. */
   onDemoCoins?(): void;
 }
 
-export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, onShop, onSwitch, onDemoCoins }: Props) {
+export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, onLetters, onShop, onSwitch, onDemoCoins }: Props) {
   const stage = stageOf(progress);
   const money = coins(progress.sessions, progress.world);
   const canBuy = openFashion().some((f) => f.price <= money && !progress.world.bought?.includes(f.id));
@@ -138,6 +139,7 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
         <button class={`chunk shopDoor${stage === 0 ? ' closed' : canBuy ? ' ready' : ''}`} onClick={() => (stage === 0 ? say({ he: 'עוד משחק אחד והחנות נפתחת!' }) : onShop())}><Pic name="ui/shop" />חנות{stage > 0 && canBuy && <i class="dot" />}</button>
         <button class="chunk" onClick={onAlbum}><Pic name="ui/album" />מדבקות</button>
         <button class="chunk" onClick={onTreasures}><Pic name="ui/gift" />אוצרות</button>
+        <button class="chunk letterDoor" onClick={onLetters}><Pic name="ui/abc" />אותיות</button>
       </nav>
       {onDemoCoins && <button class="demoCoins" onClick={onDemoCoins}>הדגמה: 300 מטבעות וישר לחנות</button>}
       <button class="link" onClick={onSwitch}>החלפת שחקנית</button>

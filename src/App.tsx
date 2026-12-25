@@ -14,6 +14,7 @@ import { Login } from './ui/Login';
 import { say, unlockSpeech } from './ui/speech';
 import { openWords, WORDS } from './words';
 import { Album, hasSticker } from './world/Album';
+import { Letters } from './world/Letters';
 import { Finale, type Prize } from './world/Finale';
 import { EggChoice, Home } from './world/Home';
 import { Shop } from './world/Shop';
@@ -22,6 +23,7 @@ import { Treasures } from './world/Treasures';
 type View =
   | { name: 'home' }
   | { name: 'album' }
+  | { name: 'letters' }
   | { name: 'round'; turns: Turn[]; boss: boolean; id: string; start: number }
   | { name: 'treasures' }
   | { name: 'shop' }
@@ -154,6 +156,7 @@ export function App() {
   }
   const species = progress.world.species;
   const home = () => setView({ name: 'home' });
+  if (view.name === 'letters') return <Letters species={species} onBack={home} />;
   if (view.name === 'album') return <Album stats={progress.words} species={species} onBack={home} />;
   if (view.name === 'treasures') {
     return (
@@ -198,6 +201,7 @@ export function App() {
       onBoss={() => start(true)}
       onAlbum={() => setView({ name: 'album' })}
       onTreasures={() => setView({ name: 'treasures' })}
+      onLetters={() => setView({ name: 'letters' })}
       onShop={() => setView({ name: 'shop' })}
       onSwitch={leave}
       onDemoCoins={store.demo ? () => {
