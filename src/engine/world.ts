@@ -24,9 +24,18 @@ export function stageOf(p: Progress): number {
   return creatureStage(p.words, rounds, p.weekly ? p.weekly.stageBonus : weeklyStart(p.words, rounds).stageBonus);
 }
 
-const weekDone = (stats: Record<string, WordStat>, week: Word[]) => week.length > 0 && week.every((w) => stats[w.id] && isMastered(stats[w.id]));
+/**
+ * A word counts for growing after 3 right answers on at least 2 days (`peak` 3 takes two steps, a day apart).
+ * This is lower than mastery (`peak` 4, a third step two days later), so the creature grows sooner; the review
+ * schedule is unchanged, so a word she gets stuck on keeps coming back. `peak` and `correct` never go down.
+ */
+export const GROWN_BOX = 3;
+export const GROWN_RIGHT = 3;
+export const grown = (s: WordStat) => s.peak >= GROWN_BOX && s.correct >= GROWN_RIGHT;
 
-/** Weeks whose words are all learned. A learned word stays learned (`peak`), so this never goes down. */
+const weekDone = (stats: Record<string, WordStat>, week: Word[]) => week.length > 0 && week.every((w) => stats[w.id] && grown(stats[w.id]));
+
+/** Weeks whose words are all learned (`grown`). A learned word stays learned, so this never goes down. */
 export const weeksDone = (stats: Record<string, WordStat>, weeks: Word[][] = WEEKS) => weeks.filter((w) => weekDone(stats, w)).length;
 
 /** Every open week is learned: she can go on playing, and new words come on Tuesday. */
@@ -49,9 +58,10 @@ export function weeklyStart(stats: Record<string, WordStat>, roundsDone: number,
 export function growth(stats: Record<string, WordStat>, today = localDate()): number {
   const week = openWeeks(today).find((w) => !weekDone(stats, w));
   if (!week) return 1;
-  // Every right answer adds a little, so the meter moves in every round, not only when a word moves up.
-  const steps = (s?: WordStat) => (s ? Math.min(s.peak + Math.min(s.correct * 0.1, 0.9), MASTERED_BOX) : 0);
-  return week.reduce((sum, w) => sum + steps(stats[w.id]), 0) / (week.length * MASTERED_BOX);
+  // Every right answer adds a step, so the meter moves in every round; a word is full exactly when it is `grown`.
+  const full = GROWN_BOX - 1 + GROWN_RIGHT;
+  const steps = (s?: WordStat) => (s ? Math.min(s.peak, GROWN_BOX) - 1 + Math.min(s.correct, GROWN_RIGHT) : 0);
+  return week.reduce((sum, w) => sum + steps(stats[w.id]), 0) / (week.length * full);
 }
 
 /** The week starts on Sunday, as in Israel. */

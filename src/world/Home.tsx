@@ -57,6 +57,10 @@ export function Decor({ wearing }: { wearing?: string[] }) {
 }
 
 /** Said when all the words open so far are learned. */
+/** The line above the growth meter: a little more cheering the fuller it is. */
+export const GROW_CHEERS = ['כל מילה נכונה ממלאת את הקו!', 'עוד קצת והדמות גדלה!', 'כמעט! עוד ממש קצת והדמות גדלה!'];
+export const cheerFor = (full: number) => GROW_CHEERS[full < 0.35 ? 0 : full < 0.8 ? 1 : 2];
+
 export const NEW_WORDS = 'כל המילים של השבוע נלמדו! מילים חדשות יגיעו ביום שלישי הקרוב!';
 
 interface Props {
@@ -84,7 +88,9 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
   const [word, setWord] = useState<Word | null>(null);
   const calm = useRef(0);
   // When every word of the week is learned she can go on playing, and new words come on Tuesday.
-  const growing = stage === 0 ? 'עוד משחק אחד והביצה נפתחת!' : allLearned(progress.words) ? NEW_WORDS : 'לומדים מילים וגדלים!';
+  const full = growth(progress.words);
+  const percent = Math.floor(full * 100);
+  const growing = stage === 0 ? 'עוד משחק אחד והביצה נפתחת!' : allLearned(progress.words) ? NEW_WORDS : cheerFor(full);
 
   /** Every tap on the creature is a little English lesson. */
   function pet(e: { currentTarget: Element }) {
@@ -120,7 +126,10 @@ export function Home({ profile, progress, onPlay, onBoss, onAlbum, onTreasures, 
 
       <button class="growthBox" onClick={() => { sfx.tap(); say({ he: growing }); }}>
         <span>{growing}</span>
-        <div class="meter"><i style={{ '--full': stage === 0 ? 0.08 : Math.max(0.05, growth(progress.words)) }} /></div>
+        <div class="meterRow">
+          <div class="meter"><i style={{ '--full': stage === 0 ? 0.08 : Math.max(0.05, full) }} /></div>
+          {stage > 0 && <b class="percent" dir="ltr">{percent}%</b>}
+        </div>
       </button>
 
       <button class="big go play" onClick={onPlay}>משחקים!</button>

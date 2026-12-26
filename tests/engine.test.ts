@@ -10,10 +10,10 @@ import { bringBack, buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from 
 import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
 import { buy, coins, FASHION, fashionById } from '../src/engine/fashion';
 import { inSlot, openTreasures, toggleTreasure, TREASURES, treasureOrder, treasuresFound } from '../src/engine/treasure';
-import { allLearned, bossState, creatureStage, growth, legacyStage, stageOf, weeklyStart } from '../src/engine/world';
+import { allLearned, bossState, creatureStage, grown, growth, legacyStage, stageOf, weeklyStart } from '../src/engine/world';
 import { nextTuesday, openWords, WEEKS, weekRelease, WORDS } from '../src/words';
 import { openFashion } from '../src/engine/fashion';
-import { NEW_WORDS } from '../src/world/Home';
+import { GROW_CHEERS, NEW_WORDS } from '../src/world/Home';
 
 const today = '2026-01-04';
 const seeded = (seed: number) => () => ((seed = (seed * 48271) % 2147483647) - 1) / 2147483646;
@@ -167,13 +167,25 @@ describe('rewards', () => {
   });
   it('fills the growth meter exactly when the creature grows', () => {
     const [week1] = WEEKS;
-    const stats = (peaks: number[]) => Object.fromEntries(peaks.map((peak, i) => [week1[i].id, { ...introduce(today), box: peak, peak }]));
-    const almost = stats([...week1.slice(1).map(() => 4), 3]);
-    expect(growth(almost, today)).toBeCloseTo((week1.length * 4 - 1) / (week1.length * 4));
+    const stats = (rights: number[]) => Object.fromEntries(rights.map((correct, i) => [week1[i].id, { ...introduce(today), box: 3, peak: 3, correct }]));
+    const almost = stats([...week1.slice(1).map(() => 3), 2]);
+    expect(growth(almost, today)).toBeCloseTo((week1.length * 5 - 1) / (week1.length * 5));
     expect(creatureStage(almost, 1)).toBe(1);
-    const learned = stats(week1.map(() => 4));
+    const learned = stats(week1.map(() => 3));
     expect(creatureStage(learned, 1)).toBe(2);
     expect(growth(learned, today)).toBe(1);
+  });
+  it('counts a word for growing after 3 right answers on 2 days, and keeps it coming back', () => {
+    let s = introduce(today);
+    for (let i = 0; i < 3; i++) s = answer(s, true, today);
+    expect(grown(s)).toBe(false);
+    s = answer(s, true, addDays(today, 1));
+    expect(grown(s)).toBe(true);
+    expect(isMastered(s)).toBe(false);
+    expect(s.due > addDays(today, 1)).toBe(true);
+    // Two right answers on two days are not quite enough.
+    const two = answer(answer(introduce(today), true, today), true, addDays(today, 1));
+    expect(grown(two)).toBe(false);
   });
 });
 
@@ -218,8 +230,9 @@ describe('weeks', () => {
     expect(creatureStage(learnedWeeks(1, 4), 9)).toBe(2);
     expect(creatureStage(learnedWeeks(2), 9)).toBe(3);
     expect(creatureStage(learnedWeeks(3), 9)).toBe(4);
-    // A sticker is not enough: every word of the week must be learned.
-    expect(creatureStage(learnedWeeks(1, 0, 3), 9)).toBe(1);
+    // Every word of the week must be learned: 2 right answers are not enough.
+    expect(creatureStage(learnedWeeks(1, 0, 2), 9)).toBe(1);
+    expect(creatureStage(learnedWeeks(1, 0, 3), 9)).toBe(2);
   });
   it('says new words come on Tuesday only when every open word is learned', () => {
     expect(allLearned(learnedWeeks(1), '2026-12-28')).toBe(true);
@@ -347,7 +360,7 @@ describe('the recorded voice', () => {
   const recorded = new Set(Object.keys(voice).map(letters));
 
   it('has every item and instruction', () => {
-    const texts = [...FASHION, ...TREASURES].map((x) => x.he).concat(Object.values(PROMPTS), Object.values(DRESSING), SHELVES.map(([, he]) => he), NEW_WORDS, 'אוצרות חדשים יגיעו ביום שלישי הקרוב!');
+    const texts = [...FASHION, ...TREASURES].map((x) => x.he).concat(Object.values(PROMPTS), Object.values(DRESSING), SHELVES.map(([, he]) => he), NEW_WORDS, ...GROW_CHEERS, 'אוצרות חדשים יגיעו ביום שלישי הקרוב!');
     expect(texts.filter((t) => !recorded.has(letters(t)))).toEqual([]);
   });
 

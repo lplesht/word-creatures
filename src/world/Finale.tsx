@@ -125,7 +125,10 @@ function Summary({ boss, stars: turns, bonus, stickers, species, to, wearing, gr
       ) : growth[1] < 1 && (
         <div class="growthBox">
           <span>לומדים וגדלים!</span>
-          <div class="meter"><i style={{ '--full': Math.max(0.05, full) }} /></div>
+          <div class="meterRow">
+            <div class="meter"><i style={{ '--full': Math.max(0.05, full) }} /></div>
+            <b class="percent" dir="ltr">{Math.floor(full * 100)}%</b>
+          </div>
         </div>
       )}
       {stickers.length > 0 && (
