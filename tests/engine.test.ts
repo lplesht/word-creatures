@@ -385,4 +385,21 @@ describe('letters page', () => {
     expect(ALPHABET).toHaveLength(26);
     for (const L of ALPHABET) expect(keys.has(L.toLowerCase())).toBe(true);
   });
+  it('records what the letters game says, and has no spoken words on it', async () => {
+    const { FIND, PRAISE, DONE } = await import('../src/world/Letters');
+    const voice = (await import('../src/data/voice.json')).default as Record<string, string>;
+    const letters = (t: string) => t.toLowerCase().replace(/[^a-z\u05d0-\u05ea]/g, '');
+    const keys = new Set(Object.keys(voice).map(letters));
+    for (const t of [FIND, PRAISE, DONE]) expect(keys.has(letters(t)), t).toBe(true);
+    // Every letter key appears once, so upper and lower case can't play different recordings.
+    const single = Object.keys(voice).filter((t) => letters(t).length === 1);
+    expect(new Set(single.map(letters)).size).toBe(single.length);
+  });
+  it('picks five different letters, unopened ones first', async () => {
+    const { pickLetters, ALPHABET } = await import('../src/world/Letters');
+    const opened = new Set(ALPHABET.slice(0, 23));
+    const picked = pickLetters(opened);
+    expect(new Set(picked).size).toBe(5);
+    expect(picked.slice(0, 3).sort()).toEqual(['X', 'Y', 'Z']);
+  });
 });
