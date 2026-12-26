@@ -156,7 +156,7 @@ export function App() {
   }
   const species = progress.world.species;
   const home = () => setView({ name: 'home' });
-  if (view.name === 'letters') return <Letters species={species} onBack={home} />;
+  if (view.name === 'letters') return <Letters species={species} stage={stageOf(progress)} wearing={progress.world.wearing ?? []} onBack={home} />;
   if (view.name === 'album') return <Album stats={progress.words} species={species} onBack={home} />;
   if (view.name === 'treasures') {
     return (

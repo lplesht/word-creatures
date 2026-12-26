@@ -514,3 +514,18 @@ nav .chunk .pic { width: 44px; }
 .abcAsk { display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 700; }
 .abcAsk .speaker { width: 66px; height: 66px; }
 .abcAsk .speaker .pic { width: 40px; }
+.abcBuddy { min-height: 124px; }
+.abcBuddy .abcPlay { flex: 1; margin-inline-start: 6px; }
+.abcBuddy .abcAsk { flex: 1; justify-content: center; }
+.abcMove.spin { animation: abcSpin .9s var(--spring); }
+.abcMove.flip { animation: abcFlip .9s ease-in-out; }
+.abcMove.bounce { animation: abcBounce .9s ease-out; }
+.abcMove.wiggle { animation: abcWiggle .8s ease-in-out; }
+.abcMove.grow { animation: abcGrow .9s var(--spring); }
+.abcMove.dance { animation: abcDance 1.2s ease-in-out; }
+@keyframes abcSpin { 50% { transform: translateY(-30px) rotate(180deg); } 100% { transform: rotate(360deg); } }
+@keyframes abcFlip { 50% { transform: translateY(-36px) scaleX(-1); } }
+@keyframes abcBounce { 25%, 65% { transform: translateY(-34px) scale(.95, 1.08); } 45%, 85% { transform: scale(1.1, .9); } }
+@keyframes abcWiggle { 20%, 60% { transform: rotate(-14deg); } 40%, 80% { transform: rotate(14deg); } }
+@keyframes abcGrow { 45% { transform: scale(1.35); } }
+@keyframes abcDance { 15%, 55% { transform: translateX(-14px) rotate(-10deg); } 35%, 75% { transform: translateX(14px) rotate(10deg) translateY(-14px); } }
