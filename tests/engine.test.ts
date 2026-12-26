@@ -390,7 +390,7 @@ describe('letters page', () => {
     const voice = (await import('../src/data/voice.json')).default as Record<string, string>;
     const letters = (t: string) => t.toLowerCase().replace(/[^a-z\u05d0-\u05ea]/g, '');
     const keys = new Set(Object.keys(voice).map(letters));
-    for (const t of [FIND, PRAISE, DONE]) expect(keys.has(letters(t)), t).toBe(true);
+    for (const t of [FIND, ...PRAISE, DONE]) expect(keys.has(letters(t)), t).toBe(true);
     // Every letter key appears once, so upper and lower case can't play different recordings.
     const single = Object.keys(voice).filter((t) => letters(t).length === 1);
     expect(new Set(single.map(letters)).size).toBe(single.length);

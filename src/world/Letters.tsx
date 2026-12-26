@@ -8,7 +8,7 @@ import { Scene } from './Scene';
 
 export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 export const FIND = 'מצאי את האות!';
-export const PRAISE = 'איזה יופי!';
+export const PRAISE = ['איזה יופי!', 'יש! מצאת!', 'מעולה!', 'וואו, אלופה!', 'בדיוק!', 'נכון מאוד!', 'איזה כיף!'];
 export const DONE = 'כל הכבוד! הָיִית נהדרת!';
 export const GAME_LETTERS = 5;
 
@@ -26,7 +26,9 @@ export function Letters({ species, onBack }: { species: Species; onBack(): void 
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [game, setGame] = useState<{ letters: string[]; at: number } | null>(null);
   const [found, setFound] = useState<string | null>(null);
+  const [cheer, setCheer] = useState('');
   const busy = useRef(false);
+  const lastPraise = useRef('');
   const target = game ? game.letters[game.at] : null;
 
   const ask = (L: string, first = false) => (first ? say({ he: FIND }, { en: L }) : sayAfter(500, { en: L }));
@@ -53,10 +55,15 @@ export function Letters({ species, onBack }: { species: Species; onBack(): void 
     burst(el, { count: 24, power: 10, shapes: ['star', 'dot'] });
     setFound(L);
     setOpened((s) => new Set(s).add(L));
-    say({ en: L }, { he: PRAISE });
+    // A different cheer each time, never the same one twice in a row.
+    const cheer = PRAISE.filter((p) => p !== lastPraise.current)[Math.floor(Math.random() * (PRAISE.length - 1))];
+    lastPraise.current = cheer;
+    setCheer(cheer);
+    say({ en: L }, { he: cheer });
     setTimeout(() => {
       busy.current = false;
       setFound(null);
+      setCheer('');
       const at = game.at + 1;
       if (at === game.letters.length) {
         sfx.win();
@@ -86,6 +93,7 @@ export function Letters({ species, onBack }: { species: Species; onBack(): void 
       ) : (
         <button class="big go abcPlay" onClick={start}>משחק: מצאי את האות!</button>
       )}
+      {cheer && <div key={found ?? ''} class="praise" aria-hidden="true">{cheer}</div>}
       <div class="book abcBook" dir="ltr">
         {ALPHABET.map((L, i) => (
           <button
