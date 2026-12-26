@@ -36,12 +36,22 @@ export function Letters({ species, stage, wearing, onBack }: { species: Species;
   const buddy = useRef<HTMLDivElement>(null);
   const [happy, setHappy] = useState(false);
   const happyTimer = useRef(0);
+  const [miss, setMiss] = useState<{ L: string; n: number } | null>(null);
+  const missTimer = useRef(0);
+  /** A wrong letter: only a sound, a shake of that card and a puzzled face, no words. */
+  function oops(L: string) {
+    sfx.oops();
+    setMiss((m) => ({ L, n: (m?.n ?? 0) + 1 }));
+    clearTimeout(missTimer.current);
+    missTimer.current = window.setTimeout(() => setMiss(null), 900);
+  }
   /** The creature jumps with a new move each time, never the same one twice in a row. */
   function celebrate() {
     setMove((m) => {
       const name = MOVES.filter((x) => x !== m.name)[Math.floor(Math.random() * (MOVES.length - 1))];
       return { name, n: m.n + 1 };
     });
+    setMiss(null);
     setHappy(true);
     clearTimeout(happyTimer.current);
     happyTimer.current = window.setTimeout(() => setHappy(false), 1800);
@@ -68,7 +78,7 @@ export function Letters({ species, stage, wearing, onBack }: { species: Species;
       return;
     }
     if (busy.current) return;
-    if (L !== target) return sfx.oops();
+    if (L !== target) return oops(L);
     busy.current = true;
     sfx.good(game.at + 1);
     burst(el, { count: 24, power: 10, shapes: ['star', 'dot'] });
@@ -99,7 +109,7 @@ export function Letters({ species, stage, wearing, onBack }: { species: Species;
   }
 
   return (
-    <main class="screen">
+    <main class="screen abcScreen">
       <Scene species={species} />
       <header>
         <button class="icon" aria-label="חזרה" onClick={onBack}><b class="arrow" /></button>
@@ -108,7 +118,7 @@ export function Letters({ species, stage, wearing, onBack }: { species: Species;
       </header>
       <div class="buddyRow abcBuddy">
         <div ref={buddy} key={move.n} class={`buddy abcMove ${move.name}`} onClick={() => { sfx.giggle(); celebrate(); }}>
-          <Creature species={species} stage={stage} size={118} mood={happy ? 'happy' : 'idle'} wearing={wearing} />
+          <Creature species={species} stage={stage} size={96} mood={miss ? 'oops' : happy ? 'happy' : 'idle'} wearing={wearing} />
         </div>
         {game ? (
           <div class="abcAsk">
@@ -124,7 +134,7 @@ export function Letters({ species, stage, wearing, onBack }: { species: Species;
         {ALPHABET.map((L, i) => (
           <button
             key={L}
-            class={`abcCard${!game && opened.has(L) ? ' open' : ''}${found === L ? ' found' : ''}`}
+            class={`abcCard${!game && opened.has(L) ? ' open' : ''}${found === L ? ' found' : ''}${miss?.L === L ? ' miss' : ''}`}
             style={{ '--i': i, '--hue': `${(i * 47) % 360}` }}
             aria-label={L}
             onClick={(e) => tap(L, e.currentTarget)}

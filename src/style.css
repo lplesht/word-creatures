@@ -499,13 +499,17 @@ nav .chunk .pic { width: 44px; }
 .wordBars .bar { height: 10px; border-radius: 5px; background: #eef0f4; overflow: hidden; }
 .wordBars .bar i { display: block; height: 100%; border-radius: 5px; min-width: 4px; }
 .wordBars small { color: #888; direction: ltr; min-width: 4.5em; text-align: end; }
-.abcBook { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 12px 10px; }
-.abcCard { position: relative; min-width: 0; aspect-ratio: .85; overflow: hidden; border-radius: 20px; border: 3px solid hsl(var(--hue) 70% 45%); background: linear-gradient(160deg, #fff, hsl(var(--hue) 90% 92%)); box-shadow: 0 4px 0 hsl(var(--hue) 60% 40%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; column-gap: 4px; padding: 4px; color: hsl(var(--hue) 70% 38%); font-weight: 800; line-height: 1; animation: popIn .45s var(--spring) backwards; animation-delay: calc(var(--i) * 30ms); transition: scale .2s var(--spring); }
+.abcScreen { height: 100dvh; min-height: 0; overflow: hidden; gap: 10px; }
+.abcBook { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+.abcCard:last-child { grid-column: 3; }
+.abcCard { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 16px; border: 3px solid hsl(var(--hue) 70% 45%); background: linear-gradient(160deg, #fff, hsl(var(--hue) 90% 92%)); box-shadow: 0 4px 0 hsl(var(--hue) 60% 40%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; column-gap: 4px; padding: 4px; color: hsl(var(--hue) 70% 38%); font-weight: 800; line-height: 1; animation: popIn .45s var(--spring) backwards; animation-delay: calc(var(--i) * 30ms); transition: scale .2s var(--spring); }
 .abcCard:active { scale: .9; }
-.abcCard .cap { font-size: 2.5rem; }
+.abcCard .cap { font-size: min(2.4rem, 5.4dvh); }
 .abcCard .low { display: none; }
-.abcCard.open .cap { font-size: 1.9rem; }
-.abcCard.open .low { display: inline; font-size: 1.9rem; opacity: .8; }
+.abcCard.open .cap, .abcCard.open .low { font-size: min(1.6rem, 3.8dvh); }
+.abcCard.open .low { display: inline; opacity: .8; }
+.abcCard.miss { animation: abcShake .45s ease-in-out; filter: saturate(.4); }
+@keyframes abcShake { 20%, 60% { transform: translateX(-7px) rotate(-4deg); } 40%, 80% { transform: translateX(7px) rotate(4deg); } }
 .abcCard.open { animation: flipIn .4s var(--spring); }
 @keyframes flipIn { from { transform: rotateY(90deg); } }
 .abcCard.found { animation: abcJump .7s var(--spring); box-shadow: 0 0 0 5px var(--sun), 0 4px 0 hsl(var(--hue) 60% 40%); z-index: 1; }
@@ -514,7 +518,7 @@ nav .chunk .pic { width: 44px; }
 .abcAsk { display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 700; }
 .abcAsk .speaker { width: 66px; height: 66px; }
 .abcAsk .speaker .pic { width: 40px; }
-.abcBuddy { min-height: 124px; }
+.abcBuddy { min-height: 100px; flex: none; }
 .abcBuddy .abcPlay { flex: 1; margin-inline-start: 6px; }
 .abcBuddy .abcAsk { flex: 1; justify-content: center; }
 .abcMove.spin { animation: abcSpin .9s var(--spring); }
