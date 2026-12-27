@@ -340,7 +340,24 @@ nav .chunk .pic { width: 44px; }
 .growing .rays { opacity: 0; transition: opacity .5s; }
 .growing.after .rays, .growing.shake .rays { opacity: 1; }
 .growing.shake .creature { animation: rumble .16s linear infinite, whiten 2s ease-in both; }
+.growing.morph .rays { opacity: 1; }
+/* The old and the new shape take turns, faster and faster, as white figures. */
+.growing.morph .creature { filter: brightness(0) invert(1); }
+.growing.morph > .creature { animation: morphOld 2.5s linear both; }
+.growing .shape { position: absolute; z-index: 1; bottom: 0; left: 50%; translate: -50% 0; animation: morphNew 2.5s linear both; }
 .growing.after .creature { animation: reveal .9s var(--spring); }
+.dancer { position: relative; z-index: 1; transform-origin: 50% 95%; animation: dance 1.74s ease-in-out 1.2s infinite; }
+.partyDeck ~ .title, .partyDeck ~ .journey, .partyDeck ~ .next { position: relative; z-index: 2; }
+.journey { display: flex; align-items: flex-end; justify-content: center; gap: 34px; height: 100px; }
+.journey span { position: relative; animation: stick .5s var(--spring) calc(1.2s + var(--i) * .45s) both; }
+.journey span + span::before { content: ''; position: absolute; top: 50%; inset-inline-start: -27px; border: 10px solid transparent; border-inline-end: 0; border-inline-start: 15px solid #fff; translate: 0 -50%; filter: drop-shadow(0 2px 0 var(--ink)); }
+.journey .creature { width: auto; height: 66px; }
+.journey .now .creature { height: 92px; }
+.partyDeck { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bunting { position: absolute; top: 0; left: -2%; width: 104%; display: flex; border-top: 4px solid var(--ink); animation: drop .7s var(--spring); }
+.bunting i { flex: 1; aspect-ratio: 1; margin: 0 3px; background: hsl(calc(var(--i) * 47) 90% 64%); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0; animation: flutter 1.1s ease-in-out calc(var(--i) * -.17s) infinite alternate; }
+.balloon { position: absolute; bottom: -130px; left: calc(var(--i) * 15% - 1%); width: 54px; height: 66px; border-radius: 50% 50% 48% 48%; background: radial-gradient(circle at 32% 26%, #ffffffd9 0 9%, transparent 22%), hsl(calc(var(--i) * 53 + 340) 88% 64%); animation: floatUp calc(6.5s + var(--i) * .5s) linear calc(var(--i) * -2.3s + 1.5s) infinite backwards; }
+.balloon::after { content: ''; position: absolute; top: 100%; left: 50%; width: 2px; height: 46px; background: #ffffffb3; }
 .crackLine { stroke-dasharray: 260; animation: draw 1.2s ease-out; }
 .flash { position: fixed; inset: 0; z-index: 9; background: #fff; pointer-events: none; animation: flash .9s ease-out both; }
 .chest { position: relative; display: grid; place-items: center; padding-top: 130px; }
@@ -407,6 +424,9 @@ nav .chunk .pic { width: 44px; }
   .keypad button { height: 58px; }
   .growing { min-height: 290px; }
   .growing .creature { width: 230px; height: 248px; }
+  .journey { height: 78px; }
+  .journey .creature { height: 52px; }
+  .journey .now .creature { height: 72px; }
   .title.logo { font-size: 2.4rem; }
 }
 
@@ -477,6 +497,11 @@ nav .chunk .pic { width: 44px; }
 @keyframes letterIn { from { transform: translateY(-34px) rotate(-30deg); opacity: 0; } }
 @keyframes rumble { 0%, 100% { translate: -4px 0; rotate: -2.5deg; } 50% { translate: 4px 0; rotate: 2.5deg; } }
 @keyframes whiten { to { filter: brightness(2.6); transform: scale(1.14); } }
+@keyframes morphOld { 0%, 24%, 41%, 54%, 64%, 72%, 79%, 85%, 91%, 96% { opacity: 1; } 25%, 40.9%, 54.1%, 63.9%, 72.1%, 78.9%, 85.1%, 90.9%, 96.1%, 100% { opacity: 0; } }
+@keyframes morphNew { 0%, 24%, 41%, 54%, 64%, 72%, 79%, 85%, 91%, 96% { opacity: 0; } 25%, 40.9%, 54.1%, 63.9%, 72.1%, 78.9%, 85.1%, 90.9%, 96.1%, 100% { opacity: 1; } }
+@keyframes dance { 0%, 50%, 100% { transform: none; } 12% { transform: translate(-16px, -16px) rotate(-8deg); } 25% { transform: scale(1.05, .93); } 37% { transform: translate(16px, -16px) rotate(8deg); } 62% { transform: translateY(-34px) scale(.95, 1.07); } 75% { transform: scale(1.09, .9); } 87% { transform: translateY(-22px) scale(.97, 1.04); } }
+@keyframes flutter { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes floatUp { to { transform: translate(18px, calc(-100vh - 220px)) rotate(7deg); } }
 @keyframes reveal { from { transform: scale(.2); } }
 @keyframes draw { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
 @keyframes flash { to { opacity: 0; } }

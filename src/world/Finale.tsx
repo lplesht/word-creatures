@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Treasure } from '../engine/treasure';
 import type { Species } from '../engine/world';
 import { burst, party } from '../fx/fx';
-import { sfx } from '../fx/sfx';
+import { partyMusic, sfx } from '../fx/sfx';
 import { Pic } from '../ui/Pic';
 import { say } from '../ui/speech';
 import { byId } from '../words';
@@ -22,33 +22,60 @@ function useTimeline(steps: [ms: number, run: () => void][], deps: unknown[]) {
   }, deps);
 }
 
+/** How long the old and the new shape take turns before the new one stays. */
+const REVEAL = 5200;
+
 function Growing({ species, from, to, wearing, onNext }: { species: Species; from: number; to: number; wearing?: string[]; onNext(): void }) {
-  const [phase, setPhase] = useState<'before' | 'shake' | 'after'>('before');
+  const [phase, setPhase] = useState<'before' | 'shake' | 'morph' | 'after'>('before');
   const spot = useRef<HTMLDivElement>(null);
+  const stopMusic = useRef(() => {});
   const hatching = from === 0;
+  const boom = (count: number) => burst(spot.current, { count, power: 17 });
   useTimeline(
     [
       [300, () => say({ he: hatching ? 'משהו זז בביצה!' : 'משהו קורה!' })],
       [1100, () => { setPhase('shake'); sfx.crack(); }],
-      [1700, () => { sfx.crack(); sfx.rise(); burst(spot.current, { count: 14, power: 7 }); }],
-      [3100, () => { setPhase('after'); sfx.win(); burst(spot.current, { count: 80, power: 18 }); party(); }],
-      [3400, () => say({ he: hatching ? 'מזל טוב! מישהו יצא מהביצה!' : 'וואו! תראי איך גדלנו!' })],
+      [1700, () => { sfx.crack(); burst(spot.current, { count: 14, power: 7 }); }],
+      [2700, () => { setPhase('morph'); sfx.rise(); burst(spot.current, { count: 20, power: 9, shapes: ['star'] }); }],
+      [3950, () => { sfx.rise(); burst(spot.current, { count: 30, power: 12, shapes: ['star'] }); }],
+      [REVEAL, () => { setPhase('after'); sfx.win(); boom(90); party(); }],
+      [REVEAL + 300, () => say({ he: hatching ? 'מזל טוב! מישהו יצא מהביצה!' : 'וואו! תראי איך גדלנו!' })],
+      [REVEAL + 900, () => { stopMusic.current = partyMusic(); }],
+      // The party goes on for as long as the music, or until she taps.
+      ...[3, 7, 11, 15, 19, 23, 27].map((s, i): [number, () => void] => [REVEAL + s * 1000, () => (i % 2 ? party() : boom(50))]),
     ],
     [],
   );
+  useEffect(() => () => stopMusic.current(), []);
+  const grown = phase === 'after';
   return (
     <>
-      <h1 class="title" key={phase}>{phase === 'after' ? (hatching ? 'נעים להכיר!' : 'גדלנו!') : hatching ? 'הביצה זזה...' : 'משהו קורה...'}</h1>
+      {grown && (
+        <div class="partyDeck" aria-hidden="true">
+          <div class="bunting">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
+          {Array.from({ length: 7 }, (_, i) => <span key={i} class="balloon" style={{ '--i': i }} />)}
+        </div>
+      )}
+      <h1 class="title" key={phase}>{grown ? (hatching ? 'נעים להכיר!' : 'גדלנו!') : hatching ? 'הביצה זזה...' : 'משהו קורה...'}</h1>
       <div ref={spot} class={`growing ${phase}`}>
         <div class="rays" />
-        {phase === 'after' ? (
-          <Creature key="new" species={species} stage={to} size={290} mood="happy" wearing={wearing} />
+        {grown ? (
+          <div class="dancer"><Creature key="new" species={species} stage={to} size={290} mood="happy" wearing={wearing} /></div>
         ) : (
-          <Creature key="old" species={species} stage={from} size={240} cracked={hatching && phase === 'shake'} />
+          <>
+            <Creature key="old" species={species} stage={from} size={240} wearing={wearing} cracked={hatching && phase !== 'before'} />
+            {phase === 'morph' && <div class="shape"><Creature key="shape" species={species} stage={to} size={270} wearing={wearing} /></div>}
+          </>
         )}
-        {phase === 'after' && <div class="flash" />}
+        {grown && <div class="flash" />}
       </div>
-      <button class={`big go next ${phase === 'after' ? '' : 'hidden'}`} disabled={phase !== 'after'} onClick={onNext}>יש!</button>
+      {/* From what she was to what she is now. */}
+      <div class={`journey ${grown ? '' : 'hidden'}`} aria-hidden="true">
+        {grown && Array.from({ length: to - from + 1 }, (_, i) => from + i).map((stage, i) => (
+          <span key={stage} class={stage === to ? 'now' : ''} style={{ '--i': i }}><Creature species={species} stage={stage} size={stage === to ? 84 : 60} mood="happy" /></span>
+        ))}
+      </div>
+      <button class={`big go next ${grown ? '' : 'hidden'}`} disabled={!grown} onClick={onNext}>יש!</button>
     </>
   );
 }

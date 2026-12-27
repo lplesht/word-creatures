@@ -109,7 +109,7 @@ if (typeof document !== 'undefined') {
   });
 }
 
-function note(freq: number, at = 0, len = 0.18, { type = 'triangle' as OscillatorType, vol = 0.16, to = freq } = {}) {
+function note(freq: number, at = 0, len = 0.18, { type = 'triangle' as OscillatorType, vol = 0.16, to = freq, into = out } = {}) {
   if (!ctx || ctx.state !== 'running') return;
   const t = ctx.currentTime + at;
   const osc = ctx.createOscillator();
@@ -120,9 +120,10 @@ function note(freq: number, at = 0, len = 0.18, { type = 'triangle' as Oscillato
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  osc.connect(gain).connect(out);
+  osc.connect(gain).connect(into);
   osc.start(t);
   osc.stop(t + len + 0.02);
+  return osc;
 }
 
 const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
@@ -148,3 +149,63 @@ export const sfx = {
     [523, 659, 784, 1047].forEach((f) => note(f, 0.55, 0.8, { vol: 0.08 }));
   },
 };
+
+/** The party tune, written for this game: 8 bars of 8 steps, as semitones above middle C (null is a rest). */
+const TUNE: (number | null)[][] = [
+  [16, 19, null, 16, 12, null, 14, 16],
+  [17, 21, null, 17, 12, null, 17, null],
+  [19, 23, null, 21, 19, null, 17, 14],
+  [16, 19, 24, null, 19, null, null, null],
+  [21, null, 21, 24, 23, 21, null, 16],
+  [17, null, 21, 24, null, 21, 17, null],
+  [19, 21, 23, 26, null, 23, 19, null],
+  [24, null, 19, 16, 12, null, null, null],
+];
+const CHORDS = [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14], [0, 4, 7]];
+const STEP = 60 / 138 / 2;
+const pitch = (semitones: number) => 261.63 * 2 ** (semitones / 12);
+
+/** Plays the party tune twice (about half a minute), under the voice. Returns what stops it. */
+export function partyMusic(): () => void {
+  if (!ctx || ctx.state !== 'running') return () => {};
+  const c = ctx;
+  const bus = c.createGain();
+  const now = c.currentTime;
+  // Softer at first, while the voice speaks.
+  bus.gain.setValueAtTime(0.4, now);
+  bus.gain.setValueAtTime(0.4, now + 3);
+  bus.gain.linearRampToValueAtTime(0.85, now + 4);
+  bus.connect(out);
+  const playing: (OscillatorNode | undefined)[] = [];
+  const add = (...args: Parameters<typeof note>) => playing.push(note(args[0], args[1], args[2], { ...args[3], into: bus }));
+  const bars = TUNE.length * 2;
+  for (let bar = 0; bar < bars; bar++) {
+    const chord = CHORDS[bar % 8];
+    for (let step = 0; step < 8; step++) {
+      const at = 0.05 + (bar * 8 + step) * STEP;
+      const n = TUNE[bar % 8][step];
+      if (n !== null) {
+        add(pitch(n), at, STEP * 1.5, { vol: 0.1 });
+        // The second time a sparkle joins an octave above.
+        if (bar >= 8) add(pitch(n + 12), at, STEP, { type: 'sine', vol: 0.04 });
+      }
+      if (step % 2 === 0) {
+        add(160, at, 0.13, { type: 'sine', to: 55, vol: 0.2 });
+        add(pitch(chord[step % 4 ? 2 : 0] - 12), at, STEP * 1.6, { vol: 0.09 });
+      } else {
+        chord.forEach((x) => add(pitch(x), at, STEP * 0.7, { type: 'square', vol: 0.016 }));
+        add(6200, at, 0.035, { type: 'square', to: 5200, vol: 0.012 });
+      }
+    }
+  }
+  [0, 4, 7, 12, 16].forEach((x) => add(pitch(x), 0.05 + bars * 8 * STEP, 1.4, { vol: 0.07 }));
+  return () => {
+    const t = c.currentTime;
+    bus.gain.cancelScheduledValues(t);
+    bus.gain.setTargetAtTime(0, t, 0.12);
+    setTimeout(() => {
+      playing.forEach((o) => o?.stop());
+      bus.disconnect();
+    }, 600);
+  };
+}

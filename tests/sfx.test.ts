@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /** A stand-in for the browser's AudioContext, enough to see when the game makes a new one. */
 class FakeContext {
   static made: FakeContext[] = [];
+  /** Notes stopped at once, not at their planned end. */
+  static silenced = 0;
   state = 'suspended';
   currentTime = 0;
   /** Whether resume() really starts it, as on a healthy phone. */
@@ -26,7 +28,7 @@ class FakeContext {
     this.onstatechange?.();
   }
   private node() {
-    const n = { connect: (to: unknown) => to, gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} } };
+    const n = { connect: (to: unknown) => to, disconnect() {}, gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime() {} } };
     return n;
   }
   createGain() {
@@ -39,7 +41,7 @@ class FakeContext {
     return {};
   }
   createOscillator() {
-    return { ...this.node(), type: '', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, start() {}, stop() {} };
+    return { ...this.node(), type: '', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, start() {}, stop: (at?: number) => void (at === undefined && FakeContext.silenced++) };
   }
 }
 
@@ -80,6 +82,20 @@ describe('sound that heals itself on iPhone', () => {
     expect(FakeContext.made).toHaveLength(2);
     expect(FakeContext.made[0].closed).toBe(true);
     expect(FakeContext.made[1].state).toBe('running');
+  });
+
+  it('stops the party music when the party ends, and plays none before the first tap', async () => {
+    const { unlockSfx, partyMusic } = await load();
+    FakeContext.silenced = 0;
+    partyMusic()();
+    vi.advanceTimersByTime(1000);
+    expect(FakeContext.silenced).toBe(0);
+    unlockSfx();
+    const stop = partyMusic();
+    expect(FakeContext.silenced).toBe(0);
+    stop();
+    vi.advanceTimersByTime(1000);
+    expect(FakeContext.silenced).toBeGreaterThan(100);
   });
 
   it('replaces an interrupted context', async () => {
