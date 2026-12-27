@@ -162,7 +162,7 @@ async function firstDay(browser) {
   await page.click('text=להורים');
   await code('123456');
   await page.waitForSelector('.parent section');
-  await page.click('summary >> nth=1');
+  await page.waitForSelector('.wordBars li');
   await shot('08-parent');
 }
 
