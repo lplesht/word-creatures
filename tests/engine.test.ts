@@ -46,6 +46,40 @@ describe('spaced repetition', () => {
     const s = answer({ ...introduce(today), box: 4, peak: 4 }, false, today);
     expect(s).toMatchObject({ box: 3, peak: 4, due: addDays(today, 1) });
   });
+
+  describe('making a mistake good on the same day', () => {
+    const minute = 60_000;
+    const start = { ...introduce(today), box: 3, peak: 4, due: today };
+    const after = (...answers: [boolean, number][]) => answers.reduce((s, [ok, at]) => answer(s, ok, today, at * minute), answer(start, false, today, 0));
+
+    it('takes two right answers in a row, both at least 5 minutes later', () => {
+      expect(after([true, 5])).toMatchObject({ box: 2, due: addDays(today, 1) });
+      const good = after([true, 5], [true, 6]);
+      expect(good).toMatchObject({ box: 3, peak: 4, due: today, correct: 2, wrong: 1 });
+      expect(good).not.toHaveProperty('missed');
+      // From here the word goes on as usual.
+      expect(answer(good, true, today, 7 * minute)).toMatchObject({ box: 4, due: addDays(today, 4) });
+    });
+    it('does not count right answers sooner than that', () => {
+      expect(after([true, 1], [true, 4], [true, 6])).toMatchObject({ box: 2, due: addDays(today, 1) });
+      expect(after([true, 1], [true, 4], [true, 6], [true, 7])).toMatchObject({ box: 3, due: today });
+    });
+    it('starts over after another mistake', () => {
+      expect(after([true, 6], [false, 7], [true, 13])).toMatchObject({ box: 1, due: addDays(today, 1) });
+      // Only the last mistake is made good.
+      expect(after([true, 6], [false, 7], [true, 13], [true, 14])).toMatchObject({ box: 2 });
+    });
+    it('gives back the old date of a word that was not due yet', () => {
+      const early = { ...start, due: addDays(today, 3) };
+      const s = [6, 7].reduce((x, at) => answer(x, true, today, at * minute), answer(early, false, today, 0));
+      expect(s).toMatchObject({ box: 3, due: addDays(today, 3) });
+    });
+    it('is not needed the next day, when the word moves up as usual', () => {
+      const s = answer(after([true, 6]), true, addDays(today, 1), 24 * 60 * minute);
+      expect(s).toMatchObject({ box: 3, due: addDays(today, 3) });
+      expect(s).not.toHaveProperty('missed');
+    });
+  });
 });
 
 describe('rounds', () => {
