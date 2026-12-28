@@ -55,6 +55,23 @@ const weekDone = (stats: Record<string, WordStat>, week: Word[], bar: number) =>
 export const weeksDone = (stats: Record<string, WordStat>, weeks: Word[][] = WEEKS, today = localDate()) =>
   weeks.filter((w, i) => weekDone(stats, w, weekBar(i, today))).length;
 
+/**
+ * For a child with no saved `seen` stage: the size her creature had by the rule before success rates (28 Dec 2026).
+ * Until then it grew only in rounds, where she saw it. What came after may have come with a new day, without a party.
+ */
+export function seenBefore(p: Progress, today = localDate()): number {
+  const rounds = p.sessions.filter((s) => s.done).length;
+  if (rounds === 0) return 0;
+  const bonus = (p.weekly ?? weeklyStart(p.words, rounds, today)).stageBonus;
+  return Math.min(MAX_STAGE, 1 + WEEKS.filter((w) => weekDone(p.words, w, Infinity)).length + bonus);
+}
+
+/** The stages to celebrate on the home screen: the creature also grows between rounds, when a new day lowers the bar. */
+export function unseenGrowth(p: Progress, today = localDate()): [from: number, to: number] | undefined {
+  const to = stageOf(p, today);
+  return p.seen != null && to > p.seen ? [p.seen, to] : undefined;
+}
+
 /** Every open week is learned: she can go on playing, and new words come on Tuesday. */
 export const allLearned = (stats: Record<string, WordStat>, today = localDate()) =>
   openWeeks(today).every((w, i) => weekDone(stats, w, weekBar(i, today)));

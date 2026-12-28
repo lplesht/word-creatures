@@ -195,6 +195,30 @@ async function returning(browser, species) {
   return player;
 }
 
+/** The creature grew while she was away: a party before the home screen, only once. */
+async function grewAway(browser) {
+  const { page, shot } = await returning(browser, 'bubble');
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('wc:progress:'));
+    const p = JSON.parse(localStorage.getItem(key));
+    for (const id of ['house', 'book', ...Object.keys(p.words)]) p.words[id] = { ...p.words.dog, peak: 4 };
+    localStorage.setItem(key, JSON.stringify({ ...p, seen: 1 }));
+  });
+  await page.reload();
+  await page.waitForSelector('.surprise');
+  await page.waitForTimeout(700);
+  await shot('13-surprise');
+  await page.click('.next', { force: true });
+  await page.waitForSelector('.growing.after');
+  await page.waitForTimeout(1800);
+  await shot('13-party');
+  await page.click('.next', { force: true });
+  await page.waitForSelector('.home');
+  await page.reload();
+  await page.waitForSelector('.home, .surprise');
+  if (await page.$('.surprise')) errors.push('the growing party was shown twice');
+}
+
 async function laterDay(browser) {
   const { page, shot, playRound, finale } = await returning(browser, 'drake');
   await shot('09-home-boss');
@@ -215,7 +239,7 @@ async function bossRound(browser) {
 (async () => {
   mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch();
-  const results = await Promise.allSettled([firstDay(browser), laterDay(browser), bossRound(browser)]);
+  const results = await Promise.allSettled([firstDay(browser), laterDay(browser), bossRound(browser), grewAway(browser)]);
   results.forEach((r) => r.status === 'rejected' && errors.push(String(r.reason)));
   if (!reminded) errors.push('the missed word was not shown again');
   console.log(`Played ${kinds.size} different screens; errors: ${errors.length}`);

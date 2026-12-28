@@ -43,6 +43,8 @@ export interface Progress {
   world: World;
   /** Not saved yet: undefined. Could not be read (offline, never fetched on this phone): null. */
   weekly?: WeeklyStart | null;
+  /** The last stage whose growing party she has seen, in its own document. Undefined and null as in `weekly`. */
+  seen?: number | null;
 }
 
 export interface Store {
@@ -56,5 +58,6 @@ export interface Store {
   saveSession(uid: string, session: Session): void;
   saveWorld(uid: string, world: World): void;
   saveWeekly(uid: string, weekly: WeeklyStart): void;
+  saveSeen(uid: string, stage: number): void;
   children(): Promise<Profile[]>;
 }

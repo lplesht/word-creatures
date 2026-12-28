@@ -12,7 +12,7 @@ import { Scene } from './Scene';
 
 /** `learned`: every word open so far is learned, so new words come on Tuesday. */
 export interface Prize { boss: boolean; from: number; to: number; stickers: string[]; stars: number; bonus: number; treasure?: Treasure; growth: [from: number, to: number]; learned: boolean }
-interface Props extends Prize { species: Species; wearing?: string[]; onHome(): void; onAgain(): void }
+interface Props extends Prize { species: Species; wearing?: string[]; onHome(): void; onAgain(): void; onGrown(stage: number): void }
 
 /** Runs a script of delayed steps, and drops what is left when the screen closes. */
 function useTimeline(steps: [ms: number, run: () => void][], deps: unknown[]) {
@@ -22,10 +22,28 @@ function useTimeline(steps: [ms: number, run: () => void][], deps: unknown[]) {
   }, deps);
 }
 
+interface GrowingProps { species: Species; from: number; to: number; wearing?: string[]; onNext(): void }
+
 /** How long the old and the new shape take turns before the new one stays. */
 const REVEAL = 5200;
 
-function Growing({ species, from, to, wearing, onNext }: { species: Species; from: number; to: number; wearing?: string[]; onNext(): void }) {
+/** Outside a round it waits for a tap (`surprise`): an iPhone plays no sound before one. */
+function Growing({ surprise = false, ...props }: GrowingProps & { surprise?: boolean }) {
+  const [waiting, setWaiting] = useState(surprise);
+  if (!waiting) return <Party {...props} />;
+  const go = () => setWaiting(false);
+  return (
+    <>
+      <h1 class="title">יש לי הפתעה!</h1>
+      <button class="growing surprise" aria-label="לגלות את ההפתעה" onClick={go}>
+        <Creature species={props.species} stage={props.from} size={240} mood="happy" wearing={props.wearing} />
+      </button>
+      <button class="big go next" onClick={go}>מה ההפתעה?</button>
+    </>
+  );
+}
+
+function Party({ species, from, to, wearing, onNext }: GrowingProps) {
   const [phase, setPhase] = useState<'before' | 'shake' | 'morph' | 'after'>('before');
   const spot = useRef<HTMLDivElement>(null);
   const stopMusic = useRef(() => {});
@@ -170,6 +188,14 @@ function Summary({ boss, stars: turns, bonus, stickers, species, to, wearing, gr
   );
 }
 
+/** She grew since the last round, as when a new day lowers the bar: the party on its own, before the home screen. */
+export const GrowthParty = (props: GrowingProps) => (
+  <main class="screen end">
+    <Scene species={props.species} />
+    <Growing {...props} surprise />
+  </main>
+);
+
 export function Finale(props: Props) {
   const steps = [props.to > props.from && 'grow', props.treasure && 'chest', 'summary'].filter(Boolean);
   const [step, setStep] = useState(0);
@@ -180,7 +206,7 @@ export function Finale(props: Props) {
     <main class="screen end">
       <Scene species={props.species} />
       {steps[step] === 'grow' ? (
-        <Growing species={props.species} from={props.from} to={props.to} wearing={before} onNext={next} />
+        <Growing species={props.species} from={props.from} to={props.to} wearing={before} onNext={() => { props.onGrown(props.to); next(); }} />
       ) : steps[step] === 'chest' ? (
         <Chest treasure={props.treasure!} onNext={next} />
       ) : (

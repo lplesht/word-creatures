@@ -4,7 +4,7 @@ import { buildBossRound, buildRound, type Turn } from './engine/round';
 import { answer, introduce } from './engine/srs';
 import { buy, coins, fashionById } from './engine/fashion';
 import { inSlot, toggleTreasure, treasuresFound } from './engine/treasure';
-import { allLearned, growth, stageOf, weekStart, weeklyStart } from './engine/world';
+import { MAX_STAGE, allLearned, growth, seenBefore, stageOf, unseenGrowth, weekStart, weeklyStart } from './engine/world';
 import { sfx, unlockSfx } from './fx/sfx';
 import { Round, type Tally } from './games/Round';
 import { Dashboard } from './parent/Dashboard';
@@ -15,7 +15,7 @@ import { say, unlockSpeech } from './ui/speech';
 import { openWords, WORDS } from './words';
 import { Album, hasSticker } from './world/Album';
 import { Letters } from './world/Letters';
-import { Finale, type Prize } from './world/Finale';
+import { Finale, GrowthParty, type Prize } from './world/Finale';
 import { EggChoice, Home } from './world/Home';
 import { Shop } from './world/Shop';
 import { Treasures } from './world/Treasures';
@@ -55,6 +55,10 @@ export function App() {
       loaded.weekly = weeklyStart(loaded.words, loaded.sessions.filter((s) => s.done).length);
       store.saveWeekly(p.uid, loaded.weekly);
     }
+    if (loaded.seen === undefined) {
+      loaded.seen = seenBefore(loaded);
+      store.saveSeen(p.uid, loaded.seen);
+    }
     update(loaded);
     if (loaded.world.species) say({ he: 'שלום! בואי נשחק!' });
   }
@@ -76,6 +80,14 @@ export function App() {
       .then((p) => p && enter(p))
       .catch((e) => console.error('resume failed', e.code ?? e.message))
       .finally(() => setStarting(false));
+  }, []);
+
+  // Reopened, maybe on another day: draw again, as the creature may have grown meanwhile.
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const back = () => document.visibilityState === 'visible' && redraw((n) => n + 1);
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
   }, []);
 
   async function leave() {
@@ -114,6 +126,12 @@ export function App() {
     setView({ name: 'round', turns, boss, id: String(now), start: now });
   }
 
+  /** Saved only once she has seen the party, so one that was cut short is played again. */
+  function sawGrowth(stage: number) {
+    store.saveSeen(uid, stage);
+    update({ ...data.current!, seen: stage });
+  }
+
   function saveWord(id: string, stat: Progress['words'][string]) {
     store.saveWord(uid, id, stat);
     update({ ...data.current!, words: { ...data.current!.words, [id]: stat } });
@@ -134,7 +152,7 @@ export function App() {
     store.saveWorld(uid, next.world);
     update(next);
     const stickers = stickersOf(next).filter((id) => !before.current.stickers.has(id));
-    setView({ name: 'end', boss: v.boss, from: before.current.stage, to: stageOf(next), stickers, stars: tally.turns, bonus: tally.bonus, treasure, growth: [stageOf(next) > before.current.stage && before.current.stage ? 0 : before.current.growth, growth(next.words)], learned: allLearned(next.words) });
+    setView({ name: 'end', boss: v.boss, from: Math.min(before.current.stage, p.seen ?? MAX_STAGE), to: stageOf(next), stickers, stars: tally.turns, bonus: tally.bonus, treasure, growth: [stageOf(next) > before.current.stage && before.current.stage ? 0 : before.current.growth, growth(next.words)], learned: allLearned(next.words) });
   }
 
   if (view.name === 'round') {
@@ -192,7 +210,9 @@ export function App() {
       />
     );
   }
-  if (view.name === 'end') return <Finale {...view} species={species} wearing={progress.world.wearing} onHome={home} onAgain={() => start(false)} />;
+  if (view.name === 'end') return <Finale {...view} species={species} wearing={progress.world.wearing} onHome={home} onAgain={() => start(false)} onGrown={sawGrowth} />;
+  const grew = unseenGrowth(progress);
+  if (grew) return <GrowthParty species={species} from={grew[0]} to={grew[1]} wearing={progress.world.wearing} onNext={() => { sfx.tap(); sawGrowth(grew[1]); }} />;
   return (
     <Home
       profile={profile}

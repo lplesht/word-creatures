@@ -11,7 +11,7 @@ import { bringBack, buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from 
 import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
 import { buy, coins, FASHION, fashionById } from '../src/engine/fashion';
 import { inSlot, openTreasures, toggleTreasure, TREASURES, treasureOrder, treasuresFound } from '../src/engine/treasure';
-import { allLearned, bossState, creatureStage, grown, growth, legacyStage, stageOf, weekBar, weeklyStart } from '../src/engine/world';
+import { allLearned, bossState, creatureStage, grown, growth, legacyStage, stageOf, seenBefore, unseenGrowth, weekBar, weeklyStart } from '../src/engine/world';
 import { nextTuesday, openWords, WEEKS, weekRelease, WORDS } from '../src/words';
 import { openFashion } from '../src/engine/fashion';
 import { GROW_CHEERS, NEW_WORDS } from '../src/world/Home';
@@ -339,6 +339,26 @@ describe('progress saved before weekly stages', () => {
     expect(stageOf({ words: learnedWeeks(1), sessions, world: {}, weekly })).toBe(3);
     expect(stageOf({ words: learnedWeeks(2), sessions, world: {}, weekly })).toBe(4);
     expect(stageOf({ words: learnedWeeks(3), sessions, world: {}, weekly })).toBe(4);
+  });
+
+  it('celebrates growth that came between rounds, once', () => {
+    const sessions = played(3);
+    const weekly = { since: '2026-12-14', stageBonus: 0 };
+    // Every word of week 1 tried but not known well: on its Monday, or later, they count.
+    const words = Object.fromEntries(WEEKS[0].map((w) => [w.id, { ...introduce(today), correct: 1, wrong: 3, recent: [false, false, true, false] }]));
+    const late = '2027-03-01';
+    const p = { words, sessions, world: {}, weekly };
+    expect(seenBefore(p, late)).toBe(1);
+    expect(unseenGrowth({ ...p, seen: seenBefore(p, late) }, late)).toEqual([1, 2]);
+    expect(unseenGrowth({ ...p, seen: 2 }, late)).toBeUndefined();
+    // Not known (offline): no party rather than a wrong one.
+    expect(unseenGrowth({ ...p, seen: null }, late)).toBeUndefined();
+    // Learned by the earlier rule, so she saw it in a round.
+    const before = { ...p, words: learnedWeeks(1) };
+    expect(unseenGrowth({ ...before, seen: seenBefore(before, late) }, late)).toBeUndefined();
+    // A new child: the egg hatches in her first round.
+    const fresh = { words: {}, sessions: [], world: {} };
+    expect(unseenGrowth({ ...fresh, seen: seenBefore(fresh, late) }, late)).toBeUndefined();
   });
   it('keeps every treasure already found, in the same order', () => {
     // The order before weekly treasures, copied from the old code.

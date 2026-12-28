@@ -340,6 +340,9 @@ nav .chunk .pic { width: 44px; }
 .growing .rays { opacity: 0; transition: opacity .5s; }
 .growing.after .rays, .growing.shake .rays { opacity: 1; }
 .growing.shake .creature { animation: rumble .16s linear infinite, whiten 2s ease-in both; }
+/* The home-screen surprise: she taps the creature or the button. */
+.surprise { border: 0; background: none; padding: 0; }
+.surprise .creature { animation: beckon 1.5s ease-in-out infinite; }
 .growing.morph .rays { opacity: 1; }
 /* The old and the new shape take turns, faster and faster, as white figures. */
 .growing.morph .creature { filter: brightness(0) invert(1); }
