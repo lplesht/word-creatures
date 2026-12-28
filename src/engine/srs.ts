@@ -7,6 +7,8 @@ export interface WordStat {
   correct: number;
   wrong: number;
   recent: boolean[]; // last 6 first-try answers
+  /** The best share of right answers among the last 6, once there were at least 3. Never goes down. */
+  best?: number;
   /** The last mistake, while it can still be made good today: where the word stood before it, when it was, and the right answers in a row since. */
   missed?: { box: number; due: string; at: number; right: number };
 }
@@ -17,6 +19,12 @@ export const MAX_BOX = 5;
 export const MAKE_GOOD_RIGHT = 2;
 export const MAKE_GOOD_AFTER = 5 * 60_000;
 
+/** Right answers among the last first tries, counted once there are enough of them to mean something. */
+export const RATE_TRIES = 3;
+export const rate = (recent: boolean[]) => (recent.length >= RATE_TRIES ? recent.filter(Boolean).length / recent.length : 0);
+/** The best rate so far, also for words saved before `best` was kept. */
+export const bestRate = (s: WordStat) => Math.max(s.best ?? 0, rate(s.recent));
+
 export function introduce(today: string): WordStat {
   return { box: 1, peak: 1, due: today, correct: 0, wrong: 0, recent: [] };
 }
@@ -25,9 +33,9 @@ export function introduce(today: string): WordStat {
 export function answer(stat: WordStat, ok: boolean, today: string, now = Date.now()): WordStat {
   const recent = [...stat.recent, ok].slice(-6);
   if (!ok) {
-    return { ...stat, box: Math.max(1, stat.box - 1), due: addDays(today, 1), wrong: stat.wrong + 1, recent, missed: { box: stat.box, due: stat.due, at: now, right: 0 } };
+    return { ...stat, box: Math.max(1, stat.box - 1), due: addDays(today, 1), wrong: stat.wrong + 1, recent, best: bestRate(stat), missed: { box: stat.box, due: stat.due, at: now, right: 0 } };
   }
-  const next = { ...stat, correct: stat.correct + 1, recent };
+  const next = { ...stat, correct: stat.correct + 1, recent, best: Math.max(bestRate(stat), rate(recent)) };
   if (stat.due <= today) {
     next.box = Math.min(MAX_BOX, stat.box + 1);
     next.due = addDays(today, INTERVALS[next.box]);

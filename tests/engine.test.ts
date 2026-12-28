@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PROMPTS } from '../src/games/Choice';
 import { DRESSING, SHELVES } from '../src/engine/fashion';
@@ -10,7 +11,7 @@ import { bringBack, buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from 
 import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
 import { buy, coins, FASHION, fashionById } from '../src/engine/fashion';
 import { inSlot, openTreasures, toggleTreasure, TREASURES, treasureOrder, treasuresFound } from '../src/engine/treasure';
-import { allLearned, bossState, creatureStage, grown, growth, legacyStage, stageOf, weeklyStart } from '../src/engine/world';
+import { allLearned, bossState, creatureStage, grown, growth, legacyStage, stageOf, weekBar, weeklyStart } from '../src/engine/world';
 import { nextTuesday, openWords, WEEKS, weekRelease, WORDS } from '../src/words';
 import { openFashion } from '../src/engine/fashion';
 import { GROW_CHEERS, NEW_WORDS } from '../src/world/Home';
@@ -199,27 +200,61 @@ describe('rewards', () => {
     expect(bossState(two, undefined, addDays(today, 7)).roundsLeft).toBe(1);
     expect(bossState([...two, played(3, today, true)], undefined, addDays(today, 7)).roundsLeft).toBe(3);
   });
-  it('fills the growth meter exactly when the creature grows', () => {
-    const [week1] = WEEKS;
-    const stats = (rights: number[]) => Object.fromEntries(rights.map((correct, i) => [week1[i].id, { ...introduce(today), box: 3, peak: 3, correct }]));
-    const almost = stats([...week1.slice(1).map(() => 3), 2]);
-    expect(growth(almost, today)).toBeCloseTo((week1.length * 5 - 1) / (week1.length * 5));
-    expect(creatureStage(almost, 1)).toBe(1);
-    const learned = stats(week1.map(() => 3));
-    expect(creatureStage(learned, 1)).toBe(2);
-    expect(growth(learned, today)).toBe(1);
+  // Week 1 runs Tuesday Dec 22 to Monday Dec 28, 2026; week 2's words come on Dec 29.
+  const tuesday = '2026-12-22', friday = '2026-12-25', sunday = '2026-12-27', monday = '2026-12-28';
+  const tried = (right: number, wrong: number) => {
+    let s = introduce(tuesday);
+    for (let i = 0; i < wrong; i++) s = answer(s, false, tuesday);
+    for (let i = 0; i < right; i++) s = answer(s, true, tuesday);
+    return s;
+  };
+  const week = (stat: WordStat) => Object.fromEntries(WEEKS[0].map((w) => [w.id, stat]));
+  it('counts a word by how often she gets it right, with a bar that drops as Tuesday comes closer', () => {
+    expect([tuesday, friday, sunday, monday].map((d) => weekBar(0, d))).toEqual([0.8, 2 / 3, 0.5, 0]);
+    // 4 right of 5 is 80%: enough all week, on the very first day.
+    expect(grown(tried(4, 1), weekBar(0, tuesday))).toBe(true);
+    // 2 right of 4 is half: not yet early in the week, enough on Sunday.
+    expect(grown(tried(2, 2), weekBar(0, friday))).toBe(false);
+    expect(grown(tried(2, 2), weekBar(0, sunday))).toBe(true);
+    // On Monday every word she has tried counts, even one she finds hard.
+    expect(grown(tried(0, 2), weekBar(0, monday))).toBe(true);
+    expect(creatureStage(week(tried(0, 2)), 1, 0, monday)).toBe(2);
+    expect(creatureStage(week(tried(0, 2)), 1, 0, sunday)).toBe(1);
+    // A week whose Monday has passed counts the same way.
+    expect(creatureStage(week(tried(0, 1)), 1, 0, '2027-01-02')).toBeGreaterThanOrEqual(2);
   });
-  it('counts a word for growing after 3 right answers on 2 days, and keeps it coming back', () => {
-    let s = introduce(today);
-    for (let i = 0; i < 3; i++) s = answer(s, true, today);
-    expect(grown(s)).toBe(false);
-    s = answer(s, true, addDays(today, 1));
-    expect(grown(s)).toBe(true);
-    expect(isMastered(s)).toBe(false);
-    expect(s.due > addDays(today, 1)).toBe(true);
-    // Two right answers on two days are not quite enough.
-    const two = answer(answer(introduce(today), true, today), true, addDays(today, 1));
-    expect(grown(two)).toBe(false);
+  it('never takes a grown word back, and keeps the hard words coming back', () => {
+    const s = tried(3, 0);
+    expect(grown(s, 0.8)).toBe(true);
+    const after = answer(answer(s, false, tuesday), false, tuesday);
+    expect(grown(after, 0.8)).toBe(true);
+    expect(after.due > tuesday).toBe(true);
+    // Saved before the best rate was kept: a mistake does not take it away either.
+    const old = { ...introduce(tuesday), correct: 3, recent: [true, true, true] };
+    expect(grown(answer(old, false, tuesday), 0.8)).toBe(true);
+    // The rule that was live before still counts.
+    expect(grown({ ...introduce(tuesday), peak: 3, correct: 3 }, 0.8)).toBe(true);
+  });
+  it('fills the growth meter with every right answer, and exactly when the creature grows', () => {
+    let s = introduce(tuesday);
+    let last = growth(week(s), tuesday);
+    for (const ok of [true, false, true, true, true]) {
+      s = answer(s, ok, tuesday);
+      const now = growth(week(s), tuesday);
+      if (ok) expect(now).toBeGreaterThan(last);
+      expect(now).toBeGreaterThanOrEqual(last);
+      last = now;
+    }
+    expect(last).toBe(1);
+    expect(creatureStage(week(s), 1, 0, tuesday)).toBe(2);
+    const almost = { ...week(s), [WEEKS[0][0].id]: tried(2, 2) };
+    expect(growth(almost, tuesday)).toBeLessThan(1);
+    expect(creatureStage(almost, 1, 0, tuesday)).toBe(1);
+    // The meter rises by itself as the bar drops, and fills on Monday.
+    expect(growth(almost, sunday)).toBe(1);
+  });
+  it('does not count the memory game: it only finds pairs', () => {
+    expect(readFileSync('src/games/Round.tsx', 'utf8')).toMatch(/turn\.kind === 'intro' \|\| turn\.kind === 'memory'\) return;/);
   });
 });
 
@@ -264,9 +299,9 @@ describe('weeks', () => {
     expect(creatureStage(learnedWeeks(1, 4), 9)).toBe(2);
     expect(creatureStage(learnedWeeks(2), 9)).toBe(3);
     expect(creatureStage(learnedWeeks(3), 9)).toBe(4);
-    // Every word of the week must be learned: 2 right answers are not enough.
-    expect(creatureStage(learnedWeeks(1, 0, 2), 9)).toBe(1);
-    expect(creatureStage(learnedWeeks(1, 0, 3), 9)).toBe(2);
+    // Early in the week, right answers alone are not enough: the words need the bar.
+    expect(creatureStage(learnedWeeks(1, 0, 2), 9, 0, '2026-12-22')).toBe(1);
+    expect(creatureStage(learnedWeeks(1, 0, 3), 9, 0, '2026-12-22')).toBe(2);
   });
   it('says new words come on Tuesday only when every open word is learned', () => {
     expect(allLearned(learnedWeeks(1), '2026-12-28')).toBe(true);
