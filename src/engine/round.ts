@@ -1,8 +1,8 @@
-import { isStruggling, need } from '../../shared/stats.mjs';
+import { isKnown, isStruggling, need } from '../../shared/stats.mjs';
 import type { Word } from '../words';
 import { letterDistractors, pickDistractors, placeAnswer } from './distractors';
 import { Rng, shuffle } from './random';
-import type { WordStat } from './srs';
+import { restsUntil, type WordStat } from './srs';
 
 export type ChoiceGame = 'hearPick' | 'feed' | 'catch' | 'shadow' | 'yesNo' | 'picToWord' | 'heToEn' | 'enToHe' | 'firstLetter' | 'letterCase';
 export type Turn =
@@ -21,6 +21,14 @@ const HARD_PER_ROUND = 4;
 /** Struggling words that are taught again in one round, and how bad it has to be. */
 const AGAIN_PER_ROUND = 2;
 const AGAIN_NEED = 0.6;
+/** Words she knows that pop in again after their rest, once each. */
+const VISITORS = 2;
+/** Turns one word may get in a round before words that rest are called in to fill it. */
+const TURNS_PER_WORD = 3;
+/** Fewer different words than this would be the same few over and over. */
+const MIN_WORDS = 4;
+/** The fewest questions in a round, besides new words shown. */
+const MIN_PRACTICE = 8;
 
 export function gamesForBox(box: number): ChoiceGame[] {
   if (box <= 1) return ['hearPick', 'feed', 'catch', 'shadow', 'yesNo'];
@@ -69,24 +77,45 @@ export function reviewOrder(stats: Record<string, WordStat>, words: Word[], toda
   });
 }
 
+/** Words she knows, the ones she has not been asked for the longest time first. */
+function knownWords(stats: Record<string, WordStat>, words: Word[], rng: Rng): Word[] {
+  const at = (w: Word) => stats[w.id].last ?? Date.parse(`${restsUntil(stats[w.id])}T00:00:00`) - 3 * 86_400_000;
+  return shuffle(words.filter((w) => stats[w.id] && isKnown(stats[w.id])), rng).sort((a, b) => at(a) - at(b));
+}
+
+/**
+ * A round is for new words and for words she does not know well yet. A word she knows (`isKnown`) rests for a few days
+ * and then pops in, a couple in a round. Resting words come only when there is too little else to fill the round.
+ */
 export function buildRound(words: Word[], stats: Record<string, WordStat>, today: string, rng: Rng = Math.random): Turn[] {
-  const shaky = words.filter((w) => stats[w.id] && stats[w.id].box <= 1).length;
+  const shaky = words.filter((w) => stats[w.id] && stats[w.id].box <= 1 && !isKnown(stats[w.id])).length;
   const struggling = words.filter((w) => stats[w.id] && isStruggling(stats[w.id])).length;
   // Fewer new words while there is something to catch up on.
   const newLimit = shaky >= 8 || struggling >= 4 ? 1 : shaky >= 5 || struggling >= 2 ? 2 : Object.keys(stats).length ? NEW_LATER : NEW_PER_ROUND;
   const fresh = words.filter((w) => !stats[w.id]).slice(0, newLimit);
-  const review = reviewOrder(stats, words, today, rng).slice(0, 10);
+  const review = reviewOrder(stats, words.filter((w) => stats[w.id] && !isKnown(stats[w.id])), today, rng).slice(0, 10);
+  const known = knownWords(stats, words, rng);
+  const visitors = known.filter((w) => restsUntil(stats[w.id]) <= today).slice(0, VISITORS);
+  const spare = known.filter((w) => !visitors.includes(w));
   const hard = review.filter((w) => isStruggling(stats[w.id])).slice(0, HARD_PER_ROUND);
   const again = hard.filter((w) => need(stats[w.id]) >= AGAIN_NEED).slice(0, AGAIN_PER_ROUND);
 
   // Each entry is one turn still to be scheduled. New words get two practice turns after their intro.
   const boxOf = (w: Word) => stats[w.id]?.box ?? 1;
-  const active = [...fresh, ...review];
+  const learning = [...fresh, ...review];
+  while (learning.length + visitors.length < MIN_WORDS && spare.length) visitors.push(spare.shift()!);
+  const active = [...learning, ...visitors];
   if (!active.length) return [];
-  const useMemory = active.length >= 3 && ROUND_TURNS > fresh.length * 3;
+  // Pairs are easy: with little to learn, they would mostly bring words that should rest.
+  const useMemory = learning.length >= 3 && ROUND_TURNS > fresh.length * 3;
   const budget = ROUND_TURNS - fresh.length - again.length - (useMemory ? 1 : 0);
-  const practice: Word[] = [...fresh, ...fresh, ...hard, ...review];
-  for (let i = 0; practice.length < budget - 2; i++) practice.push(active[i % active.length]);
+  const practice: Word[] = [...fresh, ...fresh, ...hard, ...visitors, ...review];
+  for (let n = 2; n <= TURNS_PER_WORD; n++) {
+    for (const w of [...review, ...fresh]) if (practice.length < budget - 2 && practice.filter((x) => x === w).length < n) practice.push(w);
+  }
+  // Better a slightly shorter round than words she knows well all over again.
+  while (practice.length < MIN_PRACTICE && spare.length) practice.push(spare.shift()!);
+  for (let i = 0; practice.length < MIN_PRACTICE; i++) practice.push(active[i % active.length]);
   practice.length = Math.min(practice.length, budget);
 
   const turns: Turn[] = [];
@@ -117,13 +146,13 @@ export function buildRound(words: Word[], stats: Record<string, WordStat>, today
       continue;
     }
     // Only the word that was just asked is left: better a shorter round than the same word twice running.
-    if (ready < 0 && turns.length >= ROUND_TURNS - 3) break;
+    if (ready < 0 && turns.length >= MIN_PRACTICE - 1) break;
     const [w] = waiting.splice(ready < 0 ? 0 : ready, 1);
     push(makeChoice(chooseGame(boxOf(w), w, last?.kind, used, rng), w, metPool(words, introduced), history, rng));
   }
 
   if (useMemory) {
-    const pairs = [...new Set([...shuffle(hard, rng).slice(0, 2), ...shuffle(active, rng)])].slice(0, 4);
+    const pairs = [...new Set([...shuffle(hard, rng).slice(0, 2), ...shuffle(learning, rng), ...shuffle(visitors, rng)])].slice(0, 4);
     const afterIntros = turns.reduce((at, t, i) => (t.kind === 'intro' ? i + 1 : at), 0);
     const at = afterIntros + Math.floor(rng() * (turns.length - afterIntros + 1));
     turns.splice(at, 0, { kind: 'memory', wordIds: pairs.map((w) => w.id) });
@@ -146,8 +175,8 @@ export function bringBack(turns: Turn[], index: number, word: Word, missed: Set<
 }
 
 export function buildBossRound(words: Word[], stats: Record<string, WordStat>, today: string, rng: Rng = Math.random): Turn[] {
-  const known = words.filter((w) => stats[w.id]);
-  const picked = shuffle(known, rng).sort((a, b) => need(stats[b.id]) - need(stats[a.id])).slice(0, BOSS_WORDS);
+  const learning = shuffle(words.filter((w) => stats[w.id] && !isKnown(stats[w.id])), rng).sort((a, b) => need(stats[b.id]) - need(stats[a.id]));
+  const picked = [...learning, ...knownWords(stats, words, rng)].slice(0, BOSS_WORDS);
   const history: number[] = [];
   const used = new Map<string, number>();
   let previous: string | undefined;

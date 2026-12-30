@@ -22,6 +22,15 @@ export function need(stat) {
 /** Such words come back more often in the game, and are listed for the parent. */
 export const isStruggling = (stat) => need(stat) >= 0.4;
 
+/** From this share of right answers among the last 6, once there are at least 3, she knows the word: it rests, and it counts for growing. */
+export const KNOWN_RATE = 0.7;
+export const RATE_TRIES = 3;
+/** The last answer has to be right too: a word she just missed comes back first. */
+export const isKnown = (stat) => {
+  const recent = stat.recent ?? [];
+  return recent.length >= RATE_TRIES && recent.at(-1) && recent.filter(Boolean).length / recent.length >= KNOWN_RATE && !isStruggling(stat);
+};
+
 /** @param words {Record<string, any>} @param sessions {any[]} */
 export function summarize(words, sessions, today = localDate()) {
   const days = [];

@@ -5,13 +5,13 @@ import { DRESSING, SHELVES } from '../src/engine/fashion';
 import { letters } from '../src/ui/speech';
 import voice from '../src/data/voice.json';
 import { nameToEmail, passwordFor } from '../shared/family.mjs';
-import { addDays, isStruggling, need, summarize } from '../shared/stats.mjs';
+import { addDays, isKnown, isStruggling, need, summarize } from '../shared/stats.mjs';
 import { placeAnswer } from '../src/engine/distractors';
 import { bringBack, buildBossRound, buildRound, NEW_PER_ROUND, type Turn } from '../src/engine/round';
-import { answer, introduce, isMastered, type WordStat } from '../src/engine/srs';
+import { answer, introduce, isMastered, restsUntil, type WordStat } from '../src/engine/srs';
 import { buy, coins, FASHION, fashionById } from '../src/engine/fashion';
 import { inSlot, openTreasures, toggleTreasure, TREASURES, treasureOrder, treasuresFound } from '../src/engine/treasure';
-import { allLearned, bossState, creatureStage, grown, growth, legacyStage, stageOf, seenBefore, unseenGrowth, weekBar, weeklyStart } from '../src/engine/world';
+import { allLearned, bossState, creatureStage, growBar, grown, growth, legacyStage, stageOf, seenBefore, unseenGrowth, weekBar, weeklyStart } from '../src/engine/world';
 import { nextTuesday, openWords, WEEKS, weekRelease, WORDS } from '../src/words';
 import { openFashion } from '../src/engine/fashion';
 import { GROW_CHEERS, NEW_WORDS } from '../src/world/Home';
@@ -88,7 +88,7 @@ describe('rounds', () => {
     for (let seed = 1; seed < 300; seed++) {
       const turns = buildRound(WORDS, {}, today, seeded(seed));
       expect(turns.filter((t) => t.kind === 'intro')).toHaveLength(NEW_PER_ROUND);
-      expect(turns.length).toBeGreaterThanOrEqual(12);
+      expect(turns.length).toBeGreaterThanOrEqual(11);
       expect(turns.length).toBeLessThanOrEqual(15);
       check(turns, {});
     }
@@ -176,6 +176,69 @@ describe('words she does not know', () => {
   });
 });
 
+describe('words she knows', () => {
+  const at = (day: string) => Date.parse(`${day}T16:00:00`);
+  const after = (answers: boolean[], day = today) => answers.reduce((s, ok) => answer(s, ok, day, at(day)), introduce(day));
+  const asked = (turns: Turn[]) => turns.flatMap((t) => ('options' in t ? [t.wordId] : t.kind === 'memory' ? t.wordIds : []));
+
+  it('are the ones she gets right about 3 times out of 4, and not one she just missed', () => {
+    expect(isKnown(after([true, true]))).toBe(false);
+    expect(isKnown(after([true, true, true]))).toBe(true);
+    expect(isKnown(after([false, true, true, true]))).toBe(true);
+    expect(isKnown(after([true, false, true]))).toBe(false);
+    expect(isKnown(after([true, true, true, true, false]))).toBe(false);
+    // Whatever rests already counts for growing, or the meter would wait for a word that is not asked.
+    for (let n = 0; n < 64; n++) {
+      const s = after([0, 1, 2, 3, 4, 5].map((i) => !!(n & (1 << i))));
+      if (isKnown(s)) expect(grown(s, growBar(7))).toBe(true);
+    }
+  });
+
+  it('rest for three days, then pop in a couple at a time, once each', () => {
+    const stats = Object.fromEntries(WORDS.slice(0, 16).map((w, i) => [w.id, after(i < 8 ? [true, true, true] : [true, false])]));
+    const easy = WORDS.slice(0, 8).map((w) => w.id);
+    for (let seed = 1; seed < 200; seed++) {
+      for (const d of [0, 1, 2]) expect(asked(buildRound(WORDS, stats, addDays(today, d), seeded(seed))).filter((id) => easy.includes(id))).toEqual([]);
+      const turns = buildRound(WORDS, stats, addDays(today, 3), seeded(seed)).filter((t) => 'options' in t);
+      const back = asked(turns).filter((id) => easy.includes(id));
+      expect(back).toHaveLength(2);
+      expect(new Set(back).size).toBe(2);
+    }
+  });
+
+  it('still fill the round when there is too little else, the longest rested first', () => {
+    const later = addDays(today, 1);
+    const words = WORDS.slice(0, 17);
+    const stats = Object.fromEntries(words.map((w, i) => [w.id, i < 8 ? after([true, true, true], later) : after([true, true, true])]));
+    for (let seed = 1; seed < 200; seed++) {
+      const turns = buildRound(words, stats, later, seeded(seed));
+      expect(turns.length).toBeGreaterThanOrEqual(8);
+      expect(new Set(asked(turns)).size).toBeGreaterThanOrEqual(4);
+      const seen = asked(turns.filter((t) => 'options' in t));
+      expect(Math.max(...seen.map((id) => seen.filter((x) => x === id).length))).toBeLessThanOrEqual(2);
+      check(turns, stats);
+      // One word left to learn: it comes most, but not all the time.
+      const one = { ...stats, [words[0].id]: after([true, false], later) };
+      const n = asked(buildRound(words, one, later, seeded(seed)).filter((t) => 'options' in t)).filter((id) => id === words[0].id).length;
+      expect(n).toBeGreaterThanOrEqual(2);
+      expect(n).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('are mastered with the first right answer after a rest', () => {
+    const s = after([true, true, true]);
+    expect(s.box).toBe(2);
+    const back = answer(s, true, addDays(today, 3), at(addDays(today, 3)));
+    expect(back.box).toBe(4);
+    expect(restsUntil(back)).toBe(addDays(today, 7));
+  });
+
+  it('rest also when they were saved before the time of the answer was kept', () => {
+    const { last, ...old } = after([true, true, true]);
+    expect(restsUntil(old)).toBe(addDays(today, 3));
+  });
+});
+
 describe('rewards', () => {
   it('gives every treasure once, something to wear first, in a fixed order per child', () => {
     const order = treasureOrder('u-1');
@@ -210,7 +273,7 @@ describe('rewards', () => {
   };
   const week = (stat: WordStat) => Object.fromEntries(WEEKS[0].map((w) => [w.id, stat]));
   it('counts a word by how often she gets it right, with a bar that drops as Tuesday comes closer', () => {
-    expect([tuesday, friday, sunday, monday].map((d) => weekBar(0, d))).toEqual([0.8, 2 / 3, 0.5, 0]);
+    expect([tuesday, friday, sunday, monday].map((d) => weekBar(0, d))).toEqual([0.7, 2 / 3, 0.5, 0]);
     // 4 right of 5 is 80%: enough all week, on the very first day.
     expect(grown(tried(4, 1), weekBar(0, tuesday))).toBe(true);
     // 2 right of 4 is half: not yet early in the week, enough on Sunday.
@@ -238,7 +301,7 @@ describe('rewards', () => {
   it('fills the growth meter with every right answer, and exactly when the creature grows', () => {
     let s = introduce(tuesday);
     let last = growth(week(s), tuesday);
-    for (const ok of [true, false, true, true, true]) {
+    for (const ok of [true, false, true, true]) {
       s = answer(s, ok, tuesday);
       const now = growth(week(s), tuesday);
       if (ok) expect(now).toBeGreaterThan(last);

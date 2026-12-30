@@ -1,4 +1,4 @@
-import { addDays, localDate, MASTERED_BOX } from '../../shared/stats.mjs';
+import { addDays, KNOWN_RATE, localDate, MASTERED_BOX } from '../../shared/stats.mjs';
 import type { Progress, Session } from '../store/types';
 import { openWeeks, weekRelease, WEEKS, type Word } from '../words';
 import { bestRate, isMastered, type WordStat } from './srs';
@@ -26,13 +26,13 @@ export function stageOf(p: Progress, today = localDate()): number {
 
 /**
  * A word counts for growing by how often she gets it right (`bestRate`, among her last 6 tries), not by days.
- * The bar drops as the week's last day comes closer, so she always has a reason to play: 80% early in the week,
- * then 2 in 3, then half, and on Monday, the day before new words, every word she has tried counts, so the
+ * The bar drops as the week's last day comes closer, so she always has a reason to play: `KNOWN_RATE` early in the
+ * week (a word that rests always counts), then 2 in 3, then half, and on Monday, the day before new words, every word she has tried counts, so the
  * creature grows by then at the latest. The review schedule is unchanged, so a word she gets stuck on keeps
  * coming back. `bestRate` never goes down and the bar never goes up, so a grown creature never shrinks.
  */
 export function growBar(daysLeft: number): number {
-  if (daysLeft >= 5) return 0.8;
+  if (daysLeft >= 5) return KNOWN_RATE;
   if (daysLeft >= 3) return 2 / 3;
   if (daysLeft >= 2) return 0.5;
   return 0;
